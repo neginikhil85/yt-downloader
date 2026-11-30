@@ -10,7 +10,7 @@
 
 const { execFileSync } = require('child_process');
 const { YT_DLP_PATH } = require('./paths');
-const { getHttpPort } = require('../services/p2p/p2pHttpServer');
+const { getLocalProxyPort } = require('../network/localStreamProxy');
 
 // ---------------------------------------------------------------------------
 // 1. Detect yt-dlp version
@@ -78,7 +78,7 @@ function isNodeAvailable() {
 let _strategyName = '';
 
 function buildExtractorArgs() {
-    const port = getHttpPort() || 9876;
+    const port = getLocalProxyPort() || 9876;
     const args = [
         '--no-check-certificates',
         '--proxy', `http://127.0.0.1:${port}`,
@@ -114,7 +114,7 @@ function getDiagnostics() {
         ytDlpVersion: getYtDlpVersion(),
         visionosSupported: parseVersionInt(getYtDlpVersion()) >= VISIONOS_MIN_VERSION,
         nodeAvailable: isNodeAvailable(),
-        proxyPort: getHttpPort() || 9876,
+        proxyPort: getLocalProxyPort() || 9876,
         strategy: _strategyName || '(not yet initialized)',
         extractorArgs: buildExtractorArgs()
     };

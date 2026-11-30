@@ -1,9 +1,11 @@
 import { escapeHtml } from './utils.js';
+import { appEvents } from '../core/eventBus.js';
 import { state } from './state.js';
-import { playLocalVideo } from './videoPlayer.js';
 
 export function initLibraryManager() {
-    // Initializer
+    appEvents.on('view:changed', ({ to }) => {
+        if (to === 'library') loadLibraryFiles();
+    });
 }
 
 export async function loadLibraryFiles() {
@@ -49,7 +51,7 @@ export async function loadLibraryFiles() {
         `;
 
         card.querySelector('.btn-play-local').addEventListener('click', () => {
-            playLocalVideo(f);
+            appEvents.emit('player:play-local', f);
         });
 
         card.querySelector('.btn-finder-action').addEventListener('click', () => {

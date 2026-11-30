@@ -1,0 +1,72 @@
+{
+    "media": {
+        "SEARCH_YOUTUBE": "search-youtube",
+        "GET_VIDEO_FORMATS": "get-video-formats",
+        "GET_STREAM_URL": "get-stream-url"
+    },
+    "downloads": {
+        "START": "start-download",
+        "PAUSE": "pause-download",
+        "CANCEL": "cancel-download",
+        "DELETE_FILE": "delete-download-file",
+        "PROGRESS_EVENT": "download-progress"
+    },
+    "library": {
+        "SELECT_FOLDER": "select-folder",
+        "SELECT_FILE_TO_SEND": "select-file-to-send",
+        "OPEN_IN_FINDER": "open-in-finder",
+        "OPEN_FILE": "open-file",
+        "GET_DEFAULT_SAVE_PATH": "get-default-save-path",
+        "GET_FILES": "get-library-files"
+    },
+    "browser": {
+        "OPEN_TAB_EVENT": "browser-open-tab",
+        "SHORTCUT_EVENT": "browser-shortcut",
+        "ENSURE_PARTITION": "browser-session:ensure",
+        "CLEAR_PARTITION": "browser-session:clear",
+        "CLEAR_ORIGINS": "browser-session:clear-origins"
+    },
+    "browserDownloads": {
+        "LIST": "browser-download:list",
+        "PAUSE": "browser-download:pause",
+        "RESUME": "browser-download:resume",
+        "CANCEL": "browser-download:cancel",
+        "RETRY": "browser-download:retry",
+        "REMOVE": "browser-download:remove",
+        "CLEAR": "browser-download:clear",
+        "OPEN": "browser-download:open",
+        "SHOW": "browser-download:show",
+        "OPEN_FOLDER": "browser-download:open-folder",
+        "UPDATED_EVENT": "browser-download:updated",
+        "REMOVED_EVENT": "browser-download:removed"
+    },
+    "extensions": {
+        "GET_INSTALLED": "extension:get-installed",
+        "GET_CURATED": "extension:get-curated",
+        "INSTALL": "extension:install",
+        "INSTALL_UNPACKED": "extension:install-unpacked",
+        "TOGGLE": "extension:toggle",
+        "REMOVE": "extension:remove",
+        "OPEN_FOLDER": "extension:open-folder",
+        "CHANGED_EVENT": "extensions:changed"
+    },
+    "adblock": {
+        "GET_STATE": "adblock:get-state",
+        "SET_ENABLED": "adblock:set-enabled"
+    },
+    "p2p": {
+        "GET_LOCAL_INFO": "p2p-get-local-info",
+        "GET_PORTAL_INFO": "p2p-get-portal-info",
+        "GET_PEERS": "p2p-get-peers",
+        "START_SEND": "p2p-start-send",
+        "CANCEL_SEND": "p2p-cancel-send",
+        "INSPECT_TOKEN": "p2p-inspect-token",
+        "RECEIVE_TOKEN": "p2p-receive-token",
+        "RECEIVE_CODE": "p2p-receive-code",
+        "RECEIVE_PEER": "p2p-receive-peer",
+        "CANCEL_RECEIVE": "p2p-cancel-receive",
+        "SEND_CLIPBOARD": "p2p-send-clipboard",
+        "COMPRESS_TOKEN": "p2p-compress-token",
+        "DECOMPRESS_TOKEN": "p2p-decompress-token"
+    }
+}

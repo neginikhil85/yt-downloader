@@ -1,8 +1,7 @@
 import { escapeHtml } from './utils.js';
+import { appEvents } from '../core/eventBus.js';
 import { state } from './state.js';
 import { switchView } from './navigation.js';
-import { streamVideo } from './videoPlayer.js';
-import { startDownloadTask } from './downloadManager.js';
 
 let currentQuery = '';
 let currentPage = 1;
@@ -227,7 +226,7 @@ export function renderVideoCards(videos, append = false) {
         const thumbBox = card.querySelector('.thumb-box');
         const cardTitle = card.querySelector('.card-title');
 
-        const triggerStream = () => streamVideo(video);
+        const triggerStream = () => appEvents.emit('player:stream', video);
         if (streamBtn) streamBtn.addEventListener('click', triggerStream);
         if (thumbBox) thumbBox.addEventListener('click', triggerStream);
         if (cardTitle) cardTitle.addEventListener('click', triggerStream);
@@ -271,7 +270,11 @@ export function initFeedDownloadPicker() {
         btnStart.addEventListener('click', () => {
             if (!feedDlPickerState.selectedQuality || !feedDlPickerState.videoUrl) return;
             closeModal();
-            startDownloadTask(feedDlPickerState.videoUrl, feedDlPickerState.videoTitle, feedDlPickerState.selectedQuality);
+            appEvents.emit('download:start', {
+                url: feedDlPickerState.videoUrl,
+                title: feedDlPickerState.videoTitle,
+                formatPreset: feedDlPickerState.selectedQuality
+            });
         });
     }
 }

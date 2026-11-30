@@ -1,0 +1,27 @@
+const { ipcMain } = require('electron');
+const IPC = require('../../shared/ipcChannels.json');
+const { isAdblockEnabled, isAdblockReady, setAdblockEnabled } = require('../services/adblockService');
+const { configureBrowserSession } = require('../sessions/browserSessionFactory');
+const { clearPartitionData, clearOriginsData } = require('../sessions/sessionCleaner');
+
+function registerBrowserIpc(getMainWindow) {
+    ipcMain.handle(IPC.adblock.GET_STATE, () => ({
+        enabled: isAdblockEnabled(),
+        ready: isAdblockReady()
+    }));
+
+    ipcMain.handle(IPC.adblock.SET_ENABLED, (event, enabled) => setAdblockEnabled(!!enabled));
+
+    ipcMain.handle(IPC.browser.ENSURE_PARTITION, async (event, partition) => {
+        await configureBrowserSession(partition, { getMainWindow, isPrimary: false });
+        return { success: true, partition };
+    });
+
+    ipcMain.handle(IPC.browser.CLEAR_PARTITION, (event, partition) => clearPartitionData(partition));
+
+    ipcMain.handle(IPC.browser.CLEAR_ORIGINS, (event, { partition, origins } = {}) =>
+        clearOriginsData(partition, origins)
+    );
+}
+
+module.exports = { registerBrowserIpc };

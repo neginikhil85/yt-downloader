@@ -44,7 +44,7 @@ export class HistoryManager {
         }
     }
 
-    recordVisit({ url, title }) {
+    recordVisit({ url, title, tabId = null }) {
         if (!url || typeof url !== 'string') return;
         if (url.startsWith('about:') || url.startsWith('chrome:') || url.startsWith('javascript:')) return;
 
@@ -56,6 +56,7 @@ export class HistoryManager {
         if (existingIdx === 0 && (now - this.entries[0].timestamp) < 120000) {
             this.entries[0].title = cleanTitle;
             this.entries[0].timestamp = now;
+            if (tabId) this.entries[0].tabId = tabId;
             this.saveHistory();
             if (this.isOpen()) this.render();
             return;
@@ -69,7 +70,8 @@ export class HistoryManager {
             id: `${now}-${Math.random().toString(36).substr(2, 5)}`,
             url,
             title: cleanTitle,
-            timestamp: now
+            timestamp: now,
+            tabId
         });
 
         if (this.entries.length > MAX_ENTRIES) {
@@ -78,6 +80,31 @@ export class HistoryManager {
 
         this.saveHistory();
         if (this.isOpen()) this.render();
+    }
+
+    deleteByTabId(tabId) {
+        if (!tabId) return 0;
+        const before = this.entries.length;
+        this.entries = this.entries.filter((e) => e.tabId !== tabId);
+        const removed = before - this.entries.length;
+        if (removed > 0) {
+            this.saveHistory();
+            if (this.isOpen()) this.render();
+        }
+        return removed;
+    }
+
+    deleteByUrls(urls = []) {
+        const urlSet = new Set(urls);
+        if (!urlSet.size) return 0;
+        const before = this.entries.length;
+        this.entries = this.entries.filter((e) => !urlSet.has(e.url));
+        const removed = before - this.entries.length;
+        if (removed > 0) {
+            this.saveHistory();
+            if (this.isOpen()) this.render();
+        }
+        return removed;
     }
 
     deleteEntry(id) {

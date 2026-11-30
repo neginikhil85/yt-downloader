@@ -29,17 +29,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Initialize State & Settings
     await initSettings();
 
-    // 2. Initialize Controllers
-    initNavigation();
-    initSearchFeed();
-    initFeedDownloadPicker();
-    initVideoPlayer();
-    initDownloadManager();
-    initLibraryManager();
-    initBrowserManager();
-    initP2PShareManager();
-    initSettingsModal();
-    initOnboardingModal();
+    // 2. Initialize Domain Controllers (EventBus subscribers before view activation)
+    const initializers = [
+        initVideoPlayer,
+        initDownloadManager,
+        initLibraryManager,
+        initSearchFeed,
+        initFeedDownloadPicker,
+        initBrowserManager,
+        initP2PShareManager,
+        initSettingsModal,
+        initOnboardingModal,
+        initNavigation
+    ];
+
+    for (const init of initializers) {
+        try {
+            init();
+        } catch (err) {
+            console.error(`[Bootstrap] Controller init failed (${init.name}):`, err);
+        }
+    }
 
     // 3. Auto-load Explore Trending Feed in background if onboarding is already completed
     if (state.userSettings.onboardingCompleted) {

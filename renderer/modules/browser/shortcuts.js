@@ -1,9 +1,9 @@
 // ==========================================================================
 // YT Studio Pro — Research Browser keyboard shortcuts
-// Shared key table: ../../data/browserShortcuts.json (also used by main.js).
+// Shared key table: ../../../src/shared/browserShortcuts.json
 // ==========================================================================
 
-import config from '../../data/browserShortcuts.json' with { type: 'json' };
+import config from '../../../src/shared/browserShortcuts.json' with { type: 'json' };
 
 const isMac = /Mac/i.test(navigator.platform || navigator.userAgent || '');
 const normalizeKey = (key) => (key && key.length === 1 ? key.toUpperCase() : key);

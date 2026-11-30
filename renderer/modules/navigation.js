@@ -1,5 +1,4 @@
-import { loadLibraryFiles } from './libraryManager.js';
-import { stopVideoPlayer } from './videoPlayer.js';
+import { appEvents } from '../core/eventBus.js';
 
 let currentView = 'browser';
 let previousView = 'explore';
@@ -83,11 +82,10 @@ export function initSidebarToggle() {
 }
 
 export function switchView(viewName) {
+    const previousActiveView = currentView;
     if (viewName !== currentView) {
         if (currentView !== 'player') {
             previousView = currentView;
-        } else if (viewName !== 'player') {
-            stopVideoPlayer();
         }
         currentView = viewName;
     }
@@ -136,9 +134,7 @@ export function switchView(viewName) {
         if (topicChips) topicChips.style.display = (viewName === 'explore') ? 'flex' : 'none';
     }
 
-    if (viewName === 'library') {
-        loadLibraryFiles();
-    }
+    appEvents.emit('view:changed', { from: previousActiveView, to: viewName });
 }
 
 export function goBack() {

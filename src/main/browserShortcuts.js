@@ -1,7 +1,7 @@
 // Resolves keys pressed inside Research Browser web pages to browser actions,
-// using the same table as the renderer (renderer/data/browserShortcuts.json).
+// using the canonical shared table in src/shared/browserShortcuts.json.
 
-const config = require('../../renderer/data/browserShortcuts.json');
+const config = require('../shared/browserShortcuts.json');
 
 const isMac = process.platform === 'darwin';
 const normalizeKey = (key) => (key && key.length === 1 ? key.toUpperCase() : key);

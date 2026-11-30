@@ -1,7 +1,7 @@
 import { escapeHtml } from './utils.js';
+import { appEvents } from '../core/eventBus.js';
 import { state } from './state.js';
 import { switchView } from './navigation.js';
-import { playLocalVideo } from './videoPlayer.js';
 
 export function initDownloadManager() {
     const btnQuickDownload = document.getElementById('btn-quick-download');
@@ -48,6 +48,10 @@ export function initDownloadManager() {
             clearCompletedDownloads();
         });
     }
+
+    appEvents.on('download:start', ({ url, title, formatPreset }) => {
+        startDownloadTask(url, title, formatPreset);
+    });
 
     window.electronAPI.onDownloadProgress(handleDownloadProgress);
 }
@@ -205,7 +209,7 @@ function attachCardListeners(dl) {
         playBtn.addEventListener('click', () => {
             const resolvedPath = dl.filePath || '';
             const fileName = resolvedPath ? resolvedPath.split(/[\/\\]/).pop() : dl.title;
-            playLocalVideo({
+            appEvents.emit('player:play-local', {
                 name: fileName,
                 fullPath: resolvedPath,
                 size: dl.totalSize || 'Media File'

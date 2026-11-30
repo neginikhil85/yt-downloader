@@ -20,7 +20,7 @@ try {
 }
 
 let blocker = null;
-let browserSession = null;
+const managedSessions = new Set();
 let enabled = true;
 let youtubeHeadersHook = null;
 let ready = false;
@@ -350,22 +350,14 @@ function registerSyncCosmeticsListener() {
 
 registerSyncCosmeticsListener();
 
-function attachNetworkHandlers() {
-    if (!browserSession || !blocker) return;
+function attachNetworkHandlersToSession(sess) {
+    if (!sess || !blocker) return;
 
-    browserSession.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    sess.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
         if (!enabled || isBotProtectionRequest(details.url)) {
             callback({});
             return;
         }
-        // Never answer with `redirectURL`. Ghostery maps `$redirect=` filters to
-        // data: URLs; when the page aborts that request first (YouTube playlists
-        // do this constantly while auto-advancing), Electron's
-        // ProxyingURLLoaderFactory::HandleBeforeRequestRedirect dereferences a
-        // gone client and the whole main process crashes (0xC0000005 in
-        // URLLoaderClientProxy::OnReceiveRedirect). Chromium rejects data:
-        // subresource redirects anyway (ERR_UNSAFE_REDIRECT), so cancelling
-        // gives the same result without the crash.
         blocker.onBeforeRequest(details, (response) => {
             if (response && response.redirectURL) {
                 callback({ cancel: true });
@@ -375,7 +367,7 @@ function attachNetworkHandlers() {
         });
     });
 
-    browserSession.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
+    sess.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
         if (typeof youtubeHeadersHook === 'function') {
             youtubeHeadersHook(details);
         }
@@ -383,15 +375,37 @@ function attachNetworkHandlers() {
     });
 }
 
-function attachHeadersOnly() {
-    if (!browserSession) return;
-    browserSession.webRequest.onBeforeRequest(null);
-    browserSession.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
+function attachHeadersOnlyToSession(sess) {
+    if (!sess) return;
+    sess.webRequest.onBeforeRequest(null);
+    sess.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
         if (typeof youtubeHeadersHook === 'function') {
             youtubeHeadersHook(details);
         }
         callback({ responseHeaders: details.responseHeaders });
     });
+}
+
+function attachNetworkHandlers() {
+    for (const sess of managedSessions) attachNetworkHandlersToSession(sess);
+}
+
+function attachHeadersOnly() {
+    for (const sess of managedSessions) attachHeadersOnlyToSession(sess);
+}
+
+function attachAdblockToSession(sess) {
+    if (!sess) return;
+    if (typeof sess.registerPreloadScript !== 'function') {
+        sess.registerPreloadScript = () => 'bruno-preload-shim';
+        sess.unregisterPreloadScript = () => {};
+    }
+    managedSessions.add(sess);
+    if (ready && blocker && enabled) {
+        attachNetworkHandlersToSession(sess);
+    } else {
+        attachHeadersOnlyToSession(sess);
+    }
 }
 
 function guardCosmeticIpc() {
@@ -416,15 +430,14 @@ function guardCosmeticIpc() {
     }
 }
 
-/**
- * @param {Electron.Session} session
- * @param {{ applyYoutubeHeaders?: (details: any) => void }} [options]
- */
 async function initAdblockService(session, options = {}) {
+    if (options.applyYoutubeHeaders) {
+        youtubeHeadersHook = options.applyYoutubeHeaders;
+    }
+    if (session) {
+        attachAdblockToSession(session);
+    }
     if (initPromise) return initPromise;
-
-    browserSession = session;
-    youtubeHeadersHook = options.applyYoutubeHeaders || null;
 
     if (!ElectronBlocker) {
         attachHeadersOnly();
@@ -455,11 +468,6 @@ async function initAdblockService(session, options = {}) {
             }
         }
 
-        if (typeof browserSession.registerPreloadScript !== 'function') {
-            browserSession.registerPreloadScript = () => 'bruno-preload-shim';
-            browserSession.unregisterPreloadScript = () => {};
-        }
-
         guardCosmeticIpc();
         attachNetworkHandlers();
 
@@ -487,7 +495,7 @@ function isAdblockReady() {
 function setAdblockEnabled(next) {
     enabled = !!next;
 
-    if (!ready || !browserSession || !blocker) {
+    if (!ready || managedSessions.size === 0 || !blocker) {
         return { success: true, enabled, ready: false };
     }
 
@@ -503,6 +511,7 @@ function setAdblockEnabled(next) {
 
 module.exports = {
     initAdblockService,
+    attachAdblockToSession,
     isAdblockEnabled,
     isAdblockReady,
     setAdblockEnabled

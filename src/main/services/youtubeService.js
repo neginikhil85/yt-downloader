@@ -237,14 +237,8 @@ async function searchYouTube(query, page = 1, pageSize = 20) {
     });
 }
 
-const { getHttpPort } = require('./p2p/p2pHttpServer');
+const { formatProxiedStreamUrl } = require('../network/localStreamProxy');
 const { formatBytes } = require('./p2p/p2pUtils');
-
-function formatProxiedStreamUrl(rawStreamUrl) {
-    if (!rawStreamUrl || !rawStreamUrl.startsWith('http')) return rawStreamUrl;
-    const port = getHttpPort() || 9876;
-    return `http://127.0.0.1:${port}/api/stream?url=${encodeURIComponent(rawStreamUrl)}`;
-}
 
 /**
  * Dynamically queries YouTube for all supported video resolutions and audio formats with exact file sizes
