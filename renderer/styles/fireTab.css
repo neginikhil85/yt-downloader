@@ -92,18 +92,14 @@
     display: inline-flex;
 }
 
-/* 4. Full-Screen Roaring Flames Overlay */
+/* 4. Browser Viewport Roaring Flames Overlay */
 .fire-burn-overlay {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: 2147483646;
+    z-index: 9999;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 14vh;
     transition: opacity 0.1s ease, visibility 0.1s ease;
 }
 
@@ -171,4 +167,35 @@
     color: #fed7aa;
     opacity: 0.8;
     margin-top: 1px;
+}
+
+/* 5. Post-Burn Fresh New Tab Reveal Animation */
+.fire-post-burn-reveal {
+    animation: firePostBurnReveal 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.browser-tab.fire-post-burn-tab-reveal {
+    animation: firePostBurnTabReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes firePostBurnReveal {
+    0% {
+        opacity: 0;
+        transform: scale(0.965);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes firePostBurnTabReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }

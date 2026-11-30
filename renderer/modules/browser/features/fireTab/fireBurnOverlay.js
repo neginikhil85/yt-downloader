@@ -198,59 +198,61 @@ function drawOrganicIconFlame(ctx, params) {
     }
 }
 
+const FLAME_SPRITE_URL = new URL('../../../../../assets/flames-tab.png', import.meta.url).href;
+
 export class FireBurnOverlay {
     constructor() {
         this._activePromise = null;
         this._overlayEl = null;
         this._canvasEl = null;
-        this._titleEl = null;
-        this._subEl = null;
+        this._flameImg = new Image();
+        this._flameImgReady = false;
+        this._flameImg.onload = () => {
+            this._flameImgReady = this._flameImg.naturalWidth > 0;
+        };
+        this._flameImg.src = FLAME_SPRITE_URL;
     }
 
     _ensureMounted() {
-        if (this._overlayEl) return;
+        const host = document.getElementById('browser-webview-container') || document.body;
+        if (this._overlayEl) {
+            if (this._overlayEl.parentElement !== host) host.appendChild(this._overlayEl);
+            return;
+        }
         const el = document.createElement('div');
         el.className = 'fire-burn-overlay';
         el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = `
-            <canvas class="fire-burn-canvas"></canvas>
-            <div class="fire-burn-StatusCard">
-                <div class="fire-burn-badge-ring">${FLAME_ICON_SVG}</div>
-                <div class="fire-burn-status-copy">
-                    <div class="fire-burn-status-title">Tab Data &amp; History Burned</div>
-                    <div class="fire-burn-status-sub">Cookies, cache, storage &amp; DuckDuckGo trace cleared</div>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(el);
+        el.innerHTML = `<canvas class="fire-burn-canvas"></canvas>`;
+        host.appendChild(el);
         this._overlayEl = el;
         this._canvasEl = el.querySelector('.fire-burn-canvas');
-        this._titleEl = el.querySelector('.fire-burn-status-title');
-        this._subEl = el.querySelector('.fire-burn-status-sub');
     }
 
     play({
-        title = 'Tab Data & History Burned',
-        subtitle = 'Cookies, cache, storage & browsing trace cleared',
-        durationMs = 1320
+        durationMs = 1950,
+        waitForPeak = false
     } = {}) {
         if (this._activePromise) return this._activePromise;
         this._ensureMounted();
-
-        if (this._titleEl) this._titleEl.textContent = title;
-        if (this._subEl) this._subEl.textContent = subtitle;
 
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             return this._playReducedMotion();
         }
 
+        let resolvePeak;
+        const peakPromise = waitForPeak ? new Promise((r) => { resolvePeak = r; }) : null;
+
         this._activePromise = new Promise((resolve) => {
             this._runCanvasSequence(durationMs, () => {
+                resolvePeak?.();
                 this._activePromise = null;
                 resolve();
+            }, () => {
+                resolvePeak?.();
             });
         });
-        return this._activePromise;
+
+        return waitForPeak ? peakPromise : this._activePromise;
     }
 
     _playReducedMotion() {
@@ -264,12 +266,13 @@ export class FireBurnOverlay {
         });
     }
 
-    _runCanvasSequence(durationMs, onDone) {
+    _runCanvasSequence(durationMs, onDone, onPeak) {
         const canvas = this._canvasEl;
         const ctx = canvas.getContext('2d');
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const width = window.innerWidth;
-        const height = window.innerHeight;
+        const host = this._overlayEl.parentElement || document.body;
+        const width = host.clientWidth || window.innerWidth;
+        const height = host.clientHeight || window.innerHeight;
 
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
@@ -280,12 +283,18 @@ export class FireBurnOverlay {
         const billows = Array.from({ length: 22 }, () => createGlowBillow(width, height, true));
         const embers = Array.from({ length: 58 }, () => createEmber(width, height));
         const startTime = performance.now();
+        let peakFired = false;
         this._overlayEl.classList.add('active');
 
         const tick = (now) => {
             const elapsed = now - startTime;
             const progress = Math.min(1, elapsed / durationMs);
             const timeSec = elapsed / 1000;
+
+            if (!peakFired && progress >= 0.54) {
+                peakFired = true;
+                onPeak?.();
+            }
 
             ctx.clearRect(0, 0, width, height);
             this._drawFrame(ctx, width, height, progress, timeSec, basePlumes, risingFlames, billows, embers);
@@ -294,6 +303,8 @@ export class FireBurnOverlay {
                 requestAnimationFrame(tick);
             } else {
                 this._overlayEl.classList.remove('active');
+                this._overlayEl.style.backdropFilter = '';
+                this._overlayEl.style.webkitBackdropFilter = '';
                 ctx.clearRect(0, 0, width, height);
                 onDone();
             }
@@ -302,33 +313,133 @@ export class FireBurnOverlay {
         requestAnimationFrame(tick);
     }
 
+    _drawSpriteFlameWall(ctx, width, height, timeSec, stretchY, scaleX, bedLiftY, masterAlpha, burnOut = 0) {
+        const img = this._flameImg;
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const layers = [
+            {
+                heightFactor: 0.92,
+                speed: -135,
+                bobAmp: 14,
+                bobFreq: 4.8,
+                yOffset: 48,
+                alpha: 0.88 * (1 - burnOut * 0.65),
+                composite: 'screen',
+                flip: false
+            },
+            {
+                heightFactor: 0.76,
+                speed: 185,
+                bobAmp: 16,
+                bobFreq: 6.7,
+                yOffset: 36,
+                alpha: 0.70 * Math.max(0, 1 - burnOut * 1.15),
+                composite: 'lighter',
+                flip: true
+            },
+            {
+                heightFactor: 0.58,
+                speed: -245,
+                bobAmp: 12,
+                bobFreq: 9.4,
+                yOffset: 24,
+                alpha: 0.60 * Math.max(0, 1 - burnOut * 1.5),
+                composite: 'lighter',
+                flip: false
+            }
+        ];
+
+        for (const layer of layers) {
+            const bob = Math.sin(timeSec * layer.bobFreq) * layer.bobAmp;
+            const baseH = height * layer.heightFactor;
+            const tileW = Math.max(80, baseH * aspect * scaleX);
+            const tileH = Math.max(40, baseH * stretchY + bob);
+            const bottomY = height + layer.yOffset + bedLiftY;
+            const topY = bottomY - tileH;
+            const totalShift = timeSec * layer.speed;
+            const baseTileIdx = Math.floor(-totalShift / tileW);
+            const startX = totalShift + baseTileIdx * tileW;
+
+            ctx.save();
+            ctx.globalCompositeOperation = layer.composite;
+            ctx.globalAlpha = Math.max(0, Math.min(1, layer.alpha * masterAlpha));
+
+            let offsetIdx = 0;
+            for (let x = startX; x < width + tileW; x += tileW) {
+                const isOdd = (((baseTileIdx + offsetIdx) % 2) + 2) % 2 === 1;
+                const mirror = layer.flip ? !isOdd : isOdd;
+                if (mirror) {
+                    ctx.save();
+                    ctx.translate(x + tileW, topY);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(img, 0, 0, tileW, tileH);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(img, x, topY, tileW, tileH);
+                }
+                offsetIdx++;
+            }
+            ctx.restore();
+        }
+    }
+
     _drawFrame(ctx, width, height, progress, timeSec, basePlumes, risingFlames, billows, embers) {
         let plumeScale;
+        let scaleX = 1;
         let bedLiftY = 0;
         let smokeAlpha;
         let masterAlpha = 1;
+        let burnOut = 0;
+        let blurPx = 0;
 
-        if (progress < 0.28) {
-            const p = easeOutCubic(progress / 0.28);
-            plumeScale = 0.35 + p * 0.72;
-            bedLiftY = (1 - p) * 140;
-            smokeAlpha = p * 0.93;
-        } else if (progress < 0.72) {
-            plumeScale = 1.05 + Math.sin((progress - 0.28) * Math.PI * 3) * 0.06;
-            smokeAlpha = 0.93;
+        if (progress < 0.46) {
+            // 1. Ignite at bottom and grow upward to ~2.4x viewport height so solid fire engulfs the whole tab
+            const p = easeOutCubic(progress / 0.46);
+            plumeScale = 0.35 + p * 2.25;
+            scaleX = 0.96 + p * 0.08;
+            bedLiftY = (1 - p) * 90;
+            smokeAlpha = p;
+            blurPx = p * 22;
+        } else if (progress < 0.62) {
+            // 2. Peak roaring burn: whole screen engulfed in fire while old tab is swapped out underneath
+            plumeScale = 2.60 + Math.sin((progress - 0.46) * Math.PI * 5) * 0.10;
+            scaleX = 1.04;
+            bedLiftY = 0;
+            smokeAlpha = 1;
+            blurPx = 22;
         } else {
-            const p = easeInQuad((progress - 0.72) / 0.28);
-            plumeScale = Math.max(0, 1.05 * (1 - p * 0.85));
-            bedLiftY = -p * (height * 0.55);
-            smokeAlpha = 0.93 * (1 - p);
-            masterAlpha = 1 - p * 0.95;
+            // 3. Fire burns out: flames collapse downward & cool from yellow -> red -> smoke, revealing fresh tab
+            const p = easeInQuad((progress - 0.62) / 0.38);
+            burnOut = p;
+            plumeScale = Math.max(0.20, 2.60 * (1 - p * 0.90));
+            scaleX = 1.04;
+            bedLiftY = 0;
+            smokeAlpha = Math.pow(1 - p, 1.35);
+            blurPx = 22 * (1 - p);
+            masterAlpha = 1 - Math.pow(p, 1.4);
         }
+
+        const blurVal = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : '';
+        this._overlayEl.style.backdropFilter = blurVal;
+        this._overlayEl.style.webkitBackdropFilter = blurVal;
 
         ctx.save();
 
-        // 1. Dark smoky backdrop
-        ctx.fillStyle = `rgba(9, 9, 12, ${smokeAlpha.toFixed(3)})`;
-        ctx.fillRect(0, 0, width, height);
+        // 1. Dark smoky backdrop + warm fire-engulfment glow
+        if (smokeAlpha > 0.005) {
+            ctx.fillStyle = `rgba(9, 9, 12, ${smokeAlpha.toFixed(3)})`;
+            ctx.fillRect(0, 0, width, height);
+
+            const heatAlpha = Math.min(0.42, (plumeScale - 0.5) * 0.20) * masterAlpha;
+            if (heatAlpha > 0.01) {
+                const heatGrad = ctx.createLinearGradient(0, 0, 0, height);
+                heatGrad.addColorStop(0, `rgba(185, 28, 28, ${(heatAlpha * 0.75).toFixed(3)})`);
+                heatGrad.addColorStop(0.55, `rgba(234, 88, 12, ${heatAlpha.toFixed(3)})`);
+                heatGrad.addColorStop(1, `rgba(255, 112, 52, ${(heatAlpha * 1.1).toFixed(3)})`);
+                ctx.fillStyle = heatGrad;
+                ctx.fillRect(0, 0, width, height);
+            }
+        }
 
         // 2. Soft volumetric heat billows so flames blend warmly like real fire
         ctx.globalCompositeOperation = 'lighter';
@@ -356,69 +467,72 @@ export class FireBurnOverlay {
             ctx.fill();
         }
 
-        // 3. Buoyant rising icon-shaped flames floating upward across the screen
-        for (const rf of risingFlames) {
-            rf.y += rf.vy;
-            rf.x += rf.vx + Math.sin(timeSec * rf.swaySpeed + rf.phase) * 1.8;
-            rf.life -= rf.decay;
+        if (this._flameImgReady) {
+            this._drawSpriteFlameWall(ctx, width, height, timeSec, plumeScale, scaleX, bedLiftY, masterAlpha, burnOut);
+        } else {
+            // Fallback: procedural rising & grounded icon flames
+            for (const rf of risingFlames) {
+                rf.y += rf.vy;
+                rf.x += rf.vx + Math.sin(timeSec * rf.swaySpeed + rf.phase) * 1.8;
+                rf.life -= rf.decay;
 
-            if (rf.life <= 0 || rf.y < -40) {
-                if (progress < 0.74) {
-                    Object.assign(rf, createRisingFlame(width, height, false));
-                } else {
-                    continue;
+                if (rf.life <= 0 || rf.y < -40) {
+                    if (progress < 0.74) {
+                        Object.assign(rf, createRisingFlame(width, height, false));
+                    } else {
+                        continue;
+                    }
                 }
+
+                const life = Math.max(0, Math.min(1, rf.life));
+                const sizeScale = (0.45 + life * 0.65) * plumeScale;
+                const t = timeSec * rf.swaySpeed + rf.phase;
+
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = life * 0.82 * masterAlpha;
+                drawOrganicIconFlame(ctx, {
+                    cx: rf.x,
+                    bottomY: rf.y,
+                    halfW: rf.halfW * sizeScale,
+                    h: rf.height * sizeScale,
+                    flip: rf.flip,
+                    sway: Math.sin(t) * 18,
+                    tipCurl: Math.sin(t * 1.3) * 0.16,
+                    lickLift: Math.cos(t * 1.7) * 0.07,
+                    outerStops: rf.hot
+                        ? ['rgba(234, 88, 12, 0)', 'rgba(255, 87, 34, 0.85)', 'rgba(251, 146, 60, 0.94)']
+                        : ['rgba(153, 27, 27, 0)', 'rgba(220, 38, 38, 0.8)', 'rgba(234, 88, 12, 0.9)'],
+                    coreStops: rf.hot && life > 0.45
+                        ? ['rgba(251, 191, 36, 0)', 'rgba(253, 224, 71, 0.75)', 'rgba(255, 251, 235, 0.9)']
+                        : null
+                });
             }
 
-            const life = Math.max(0, Math.min(1, rf.life));
-            const sizeScale = (0.45 + life * 0.65) * plumeScale;
-            const t = timeSec * rf.swaySpeed + rf.phase;
+            let activeTier = -1;
+            ctx.globalAlpha = Math.max(0, masterAlpha);
+            for (const p of basePlumes) {
+                if (p.tierIdx !== activeTier) {
+                    activeTier = p.tierIdx;
+                    ctx.globalCompositeOperation = PLUME_TIERS[activeTier].composite;
+                }
+                const tier = PLUME_TIERS[activeTier];
+                const t = timeSec * tier.speed * p.freqMul;
+                const breathW = 0.92 + 0.1 * Math.sin(t + p.phase2);
+                const breathH = 0.86 + 0.2 * Math.sin(t * 1.25 + p.phase);
 
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = life * 0.82 * masterAlpha;
-            drawOrganicIconFlame(ctx, {
-                cx: rf.x,
-                bottomY: rf.y,
-                halfW: rf.halfW * sizeScale,
-                h: rf.height * sizeScale,
-                flip: rf.flip,
-                sway: Math.sin(t) * 18,
-                tipCurl: Math.sin(t * 1.3) * 0.16,
-                lickLift: Math.cos(t * 1.7) * 0.07,
-                outerStops: rf.hot
-                    ? ['rgba(234, 88, 12, 0)', 'rgba(255, 87, 34, 0.85)', 'rgba(251, 146, 60, 0.94)']
-                    : ['rgba(153, 27, 27, 0)', 'rgba(220, 38, 38, 0.8)', 'rgba(234, 88, 12, 0.9)'],
-                coreStops: rf.hot && life > 0.45
-                    ? ['rgba(251, 191, 36, 0)', 'rgba(253, 224, 71, 0.75)', 'rgba(255, 251, 235, 0.9)']
-                    : null
-            });
-        }
-
-        // 4. Grounded 3-tier lush rounded-belly icon flames dancing along the fire bed
-        let activeTier = -1;
-        ctx.globalAlpha = Math.max(0, masterAlpha);
-        for (const p of basePlumes) {
-            if (p.tierIdx !== activeTier) {
-                activeTier = p.tierIdx;
-                ctx.globalCompositeOperation = PLUME_TIERS[activeTier].composite;
+                drawOrganicIconFlame(ctx, {
+                    cx: p.baseX,
+                    bottomY: height + tier.yOffset + bedLiftY,
+                    halfW: p.halfW * breathW * plumeScale,
+                    h: p.height * breathH * plumeScale,
+                    flip: p.flip,
+                    sway: Math.sin(t + p.phase) * tier.sway,
+                    tipCurl: Math.sin(t * 1.4 + p.phase2) * 0.18,
+                    lickLift: Math.cos(t * 1.9 + p.phase) * 0.08,
+                    outerStops: tier.outerStops,
+                    coreStops: tier.coreStops
+                });
             }
-            const tier = PLUME_TIERS[activeTier];
-            const t = timeSec * tier.speed * p.freqMul;
-            const breathW = 0.92 + 0.1 * Math.sin(t + p.phase2);
-            const breathH = 0.86 + 0.2 * Math.sin(t * 1.25 + p.phase);
-
-            drawOrganicIconFlame(ctx, {
-                cx: p.baseX,
-                bottomY: height + tier.yOffset + bedLiftY,
-                halfW: p.halfW * breathW * plumeScale,
-                h: p.height * breathH * plumeScale,
-                flip: p.flip,
-                sway: Math.sin(t + p.phase) * tier.sway,
-                tipCurl: Math.sin(t * 1.4 + p.phase2) * 0.18,
-                lickLift: Math.cos(t * 1.9 + p.phase) * 0.08,
-                outerStops: tier.outerStops,
-                coreStops: tier.coreStops
-            });
         }
 
         // 5. Soft glowing rising embers

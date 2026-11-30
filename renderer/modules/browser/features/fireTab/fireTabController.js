@@ -24,6 +24,7 @@ export class FireTabController {
         this.dom = dom;
         this.focusUrlBar = focusUrlBar || (() => {});
         this._bulkBurning = false;
+        this._pendingPostBurnReveal = false;
         this._omnibarTagEl = null;
 
         this._init();
@@ -50,18 +51,20 @@ export class FireTabController {
             if (!tabData.meta?.isFireEnabled || this._bulkBurning) return true;
             try { tabData.webviewEl?.setAudioMuted?.(true); } catch {}
             await Promise.all([
-                fireBurnOverlay.play({
-                    title: 'Tab Data & History Burned',
-                    subtitle: 'Cookies, cache, storage & DuckDuckGo trace cleared'
-                }),
+                fireBurnOverlay.play({ waitForPeak: true }),
                 purgeFireTabTraces(tabData, this._getOpenNormalOrigins(tabData.id))
             ]);
+            this._pendingPostBurnReveal = true;
             return true;
         });
 
         this.tabController.registerLifecycleHook('afterClose', () => {
             this._syncMainProcessState();
             this._syncActiveChromeIndicators(this.tabController.getActiveTab());
+            if (this._pendingPostBurnReveal) {
+                this._pendingPostBurnReveal = false;
+                this._triggerPostBurnNewTabReveal();
+            }
         });
 
         appEvents.on('browser:tab-changed', (activeTab) => {
@@ -149,6 +152,34 @@ export class FireTabController {
         btn.classList.remove('igniting');
         void btn.offsetWidth;
         btn.classList.add('igniting');
+    }
+
+    _triggerPostBurnNewTabReveal() {
+        setTimeout(() => {
+            const activeTab = this.tabController.getActiveTab();
+            const targets = [
+                this.tabController.homeDashboard,
+                this.tabController.webviewsContainer
+            ].filter(Boolean);
+
+            for (const el of targets) {
+                el.classList.remove('fire-post-burn-reveal');
+                void el.offsetWidth;
+                el.classList.add('fire-post-burn-reveal');
+                el.addEventListener('animationend', () => el.classList.remove('fire-post-burn-reveal'), { once: true });
+            }
+
+            if (activeTab?.tabEl) {
+                activeTab.tabEl.classList.remove('fire-post-burn-tab-reveal');
+                void activeTab.tabEl.offsetWidth;
+                activeTab.tabEl.classList.add('fire-post-burn-tab-reveal');
+                activeTab.tabEl.addEventListener(
+                    'animationend',
+                    () => activeTab.tabEl?.classList.remove('fire-post-burn-tab-reveal'),
+                    { once: true }
+                );
+            }
+        }, 420);
     }
 
     _syncTabVisualState(tab) {
