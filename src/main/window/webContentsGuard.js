@@ -9,7 +9,13 @@ function sendToRenderer(getMainWindow, channel, payload) {
     }
 }
 
-function attachGuestWebviewPreferences(webPreferences) {
+function attachGuestWebviewPreferences(webPreferences, params) {
+    if (params && params.partition && params.partition !== 'persist:main') {
+        try {
+            const { configureBrowserSession } = require('../sessions/browserSessionFactory');
+            configureBrowserSession(params.partition, { isPrimary: false }).catch(() => {});
+        } catch {}
+    }
     webPreferences.preload = path.join(__dirname, '..', 'preload', 'browserGuestPreload.js');
     webPreferences.contextIsolation = false;
     webPreferences.nodeIntegration = false;
@@ -43,8 +49,8 @@ function registerWebContentsContainment(app, getMainWindow) {
         }
 
         if (type === 'window') {
-            contents.on('will-attach-webview', (evt, webPreferences) => {
-                attachGuestWebviewPreferences(webPreferences);
+            contents.on('will-attach-webview', (evt, webPreferences, params) => {
+                attachGuestWebviewPreferences(webPreferences, params);
             });
             contents.setWindowOpenHandler(({ url, disposition }) => routeToTab(url, disposition));
             contents.on('will-navigate', (e, url) => {

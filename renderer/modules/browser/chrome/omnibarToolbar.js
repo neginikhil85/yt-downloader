@@ -41,6 +41,15 @@ export function bindOmnibarAndToolbar({
         focusUrlBar();
     }
 
+    function createTabFromActiveContext(rawInput) {
+        const inheritFire = Boolean(tabController.getActiveTab()?.meta?.isFireEnabled);
+        tabController.createTab(
+            rawInput,
+            true,
+            inheritFire ? { meta: { isFireEnabled: true, skipClosedHistory: true } } : {}
+        );
+    }
+
     function toggleBrowserFullscreen() {
         if (!browserPanel) return;
         if (!document.fullscreenElement) {
@@ -85,7 +94,7 @@ export function bindOmnibarAndToolbar({
                 if (omnibarSuggestions && omnibarSuggestions.selectedIndex >= 0) return;
                 omnibarSuggestions?.close();
                 const openInNewTab = e.altKey || (e.metaKey && e.shiftKey) || (e.ctrlKey && e.shiftKey);
-                if (openInNewTab) tabController.createTab(urlInput.value, true);
+                if (openInNewTab) createTabFromActiveContext(urlInput.value);
                 else tabController.navigateActiveTab(urlInput.value);
                 urlInput.blur();
             } else if (e.key === 'Escape') {
@@ -114,7 +123,7 @@ export function bindOmnibarAndToolbar({
     }
 
     btnGo?.addEventListener('click', (e) => {
-        if (e.metaKey || e.ctrlKey) tabController.createTab(urlInput.value, true);
+        if (e.metaKey || e.ctrlKey) createTabFromActiveContext(urlInput.value);
         else tabController.navigateActiveTab(urlInput.value);
     });
 
@@ -168,13 +177,13 @@ export function bindOmnibarAndToolbar({
     home.homeSearchInput?.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         const openInNewTab = e.altKey || (e.metaKey && e.shiftKey) || (e.ctrlKey && e.shiftKey);
-        if (openInNewTab) tabController.createTab(home.homeSearchInput.value, true);
+        if (openInNewTab) createTabFromActiveContext(home.homeSearchInput.value);
         else tabController.navigateActiveTab(home.homeSearchInput.value);
     });
 
     home.homeSearchBtn?.addEventListener('click', (e) => {
         if (!home.homeSearchInput) return;
-        if (e.metaKey || e.ctrlKey) tabController.createTab(home.homeSearchInput.value, true);
+        if (e.metaKey || e.ctrlKey) createTabFromActiveContext(home.homeSearchInput.value);
         else tabController.navigateActiveTab(home.homeSearchInput.value);
     });
 

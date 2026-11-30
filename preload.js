@@ -65,7 +65,10 @@ const browserDownloads = {
 const browserSessions = {
     ensurePartition: (partition) => ipcRenderer.invoke('browser-session:ensure', partition),
     clearPartition: (partition) => ipcRenderer.invoke('browser-session:clear', partition),
-    clearOrigins: (partition, origins) => ipcRenderer.invoke('browser-session:clear-origins', { partition, origins })
+    clearOrigins: (partition, origins) => ipcRenderer.invoke('browser-session:clear-origins', { partition, origins }),
+    syncFireState: (payload) => ipcRenderer.invoke('browser-fire:sync-state', payload),
+    onAppClosingFireCleanup: (cb) => onIpc('browser-fire:app-closing', cb),
+    notifyAppCloseReady: () => ipcRenderer.invoke('browser-fire:app-close-ready')
 };
 
 const browserApi = {

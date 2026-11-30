@@ -3,6 +3,7 @@ const IPC = require('../../shared/ipcChannels.json');
 const { isAdblockEnabled, isAdblockReady, setAdblockEnabled } = require('../services/adblockService');
 const { configureBrowserSession } = require('../sessions/browserSessionFactory');
 const { clearPartitionData, clearOriginsData } = require('../sessions/sessionCleaner');
+const { syncFireTabState, notifyFireCloseComplete } = require('../sessions/fireShutdownCoordinator');
 
 function registerBrowserIpc(getMainWindow) {
     ipcMain.handle(IPC.adblock.GET_STATE, () => ({
@@ -22,6 +23,13 @@ function registerBrowserIpc(getMainWindow) {
     ipcMain.handle(IPC.browser.CLEAR_ORIGINS, (event, { partition, origins } = {}) =>
         clearOriginsData(partition, origins)
     );
+
+    ipcMain.handle(IPC.browser.FIRE_SYNC_STATE, (event, payload) => syncFireTabState(payload));
+
+    ipcMain.handle(IPC.browser.FIRE_APP_CLOSE_READY, () => {
+        notifyFireCloseComplete();
+        return { success: true };
+    });
 }
 
 module.exports = { registerBrowserIpc };

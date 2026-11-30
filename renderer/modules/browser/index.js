@@ -22,6 +22,7 @@ import { queryBrowserDom } from './chrome/browserDomRefs.js';
 import { ZoomController } from './chrome/zoomController.js';
 import { bindOmnibarAndToolbar } from './chrome/omnibarToolbar.js';
 import { bindBrowserShortcuts } from './chrome/shortcutDispatcher.js';
+import { FireTabController } from './features/fireTab/fireTabController.js';
 
 export function initBrowserManager() {
     const dom = queryBrowserDom();
@@ -80,8 +81,16 @@ export function initBrowserManager() {
         container: dom.toolbar.urlSuggestionsContainer,
         historyManager,
         bookmarksManager,
+        getSearchEngine: () => (tabController?.getActiveTab()?.meta?.isFireEnabled ? 'duckduckgo' : 'google'),
         onNavigate: (url) => tabController?.navigateActiveTab(url),
-        onCreateTab: (url, activate) => tabController?.createTab(url, activate),
+        onCreateTab: (url, activate) => {
+            const inheritFire = Boolean(tabController?.getActiveTab()?.meta?.isFireEnabled);
+            tabController?.createTab(
+                url,
+                activate,
+                inheritFire ? { meta: { isFireEnabled: true, skipClosedHistory: true } } : {}
+            );
+        },
         onBeforeOpen: () => popoverRegistry.closeAll('suggestions')
     }));
 
@@ -198,9 +207,16 @@ export function initBrowserManager() {
         if (bookmarksManager.isOpen()) bookmarksManager.close();
     });
 
+    const fireTabController = new FireTabController({
+        tabController,
+        dom,
+        focusUrlBar: () => toolbarActions?.focusUrlBar()
+    });
+
     bindBrowserShortcuts({
         browserPanel: dom.browserPanel,
         tabController,
+        fireTabController,
         popoverRegistry,
         shortcutsHelp,
         findInPage,
@@ -213,12 +229,12 @@ export function initBrowserManager() {
         actions: toolbarActions
     });
 
-    // EventBus listener ready for future Fire Tab history purge
+    // EventBus listener for Fire Tab history purge
     appEvents.on('history:purge-tab', ({ tabId, urls }) => {
         if (tabId) historyManager.deleteByTabId(tabId);
         if (urls?.length) historyManager.deleteByUrls(urls);
     });
 
     tabController.createTab('about:home', true);
-    return { tabController, historyManager, bookmarksManager, popoverRegistry };
+    return { tabController, fireTabController, historyManager, bookmarksManager, popoverRegistry };
 }

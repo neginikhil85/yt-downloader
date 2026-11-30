@@ -2,8 +2,8 @@ const { session } = require('electron');
 const net = require('net');
 const path = require('path');
 const { setupSessionSecurity, applyYoutubeEmbedHeaders } = require('./sessionSecurityHeaders');
-const { initAdblockService, attachAdblockToSession } = require('../services/adblockService');
-const { initBrowserDownloads } = require('../services/browserDownloadService');
+const { initAdblockService, attachAdblockToSession, detachAdblockFromSession } = require('../services/adblockService');
+const { initBrowserDownloads, attachDownloadsToSession } = require('../services/browserDownloadService');
 
 const configuredPartitions = new Set();
 
@@ -67,9 +67,12 @@ async function configureBrowserSession(partition = 'persist:main', { getMainWind
     configuredPartitions.add(partition);
 
     setupSessionSecurity(sess, { ownHeadersReceived: false });
+    registerWebstorePreload(sess);
 
     if (isPrimary && getMainWindow) {
         initBrowserDownloads(sess, getMainWindow);
+    } else {
+        attachDownloadsToSession(sess);
     }
 
     try {
@@ -86,11 +89,20 @@ async function configureBrowserSession(partition = 'persist:main', { getMainWind
         });
     }
 
-    registerWebstorePreload(sess);
     await applyWindowsNetskopeProxy(sess);
     return sess;
 }
 
+function releaseBrowserSession(partition) {
+    if (!partition || partition === 'persist:main') return;
+    configuredPartitions.delete(partition);
+    try {
+        const sess = session.fromPartition(partition);
+        detachAdblockFromSession(sess);
+    } catch {}
+}
+
 module.exports = {
-    configureBrowserSession
+    configureBrowserSession,
+    releaseBrowserSession
 };

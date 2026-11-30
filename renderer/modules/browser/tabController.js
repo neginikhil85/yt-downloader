@@ -4,7 +4,7 @@
 // and extensibility (e.g. future Fire Tab) to TabLifecyclePipeline.
 // ==========================================================================
 
-import { isHomeUrl, isAddonsUrl, parseUrl } from './urlUtils.js';
+import { isHomeUrl, isAddonsUrl, parseUrl, getSearchEngineConfig } from './urlUtils.js';
 import { createTabModel, trackTabVisit } from './tabs/tabModel.js';
 import { TabLifecyclePipeline } from './tabs/tabLifecycleHooks.js';
 import { TabBarView } from './tabs/tabBarView.js';
@@ -55,7 +55,14 @@ export class TabController {
 
         if (window.electronAPI?.onBrowserOpenTab) {
             window.electronAPI.onBrowserOpenTab((payload) => {
-                if (payload?.url) this.createTab(payload.url, payload.activate !== false);
+                if (!payload?.url) return;
+                const active = this.getActiveTab();
+                const inheritFire = Boolean(active?.meta?.isFireEnabled);
+                this.createTab(
+                    payload.url,
+                    payload.activate !== false,
+                    inheritFire ? { meta: { isFireEnabled: true } } : {}
+                );
             });
         }
     }
@@ -68,15 +75,49 @@ export class TabController {
         this.tabBarView.registerTabAction(providerFn);
     }
 
+    _searchEngineForTab(tabOrMeta) {
+        const isFire = Boolean(tabOrMeta?.meta ? tabOrMeta.meta.isFireEnabled : tabOrMeta?.isFireEnabled);
+        return isFire ? 'duckduckgo' : 'google';
+    }
+
+    _mountGuestWebview(tabData, initialUrl) {
+        createWebviewElement({
+            tabData,
+            initialUrl,
+            container: this.webviewsContainer,
+            quickTools: this.quickTools
+        });
+
+        bindWebviewEvents(tabData, {
+            isActiveTab: (id) => id === this.activeTabId,
+            tabBarView: this.tabBarView,
+            quickTools: this.quickTools,
+            findInPage: this.findInPage,
+            urlInput: this.urlInput,
+            onLoadingChanged: (loading, opts) => this.onLoadingChanged(loading, opts),
+            onControlsUpdated: () => this.updateControlsState(),
+            onSyncUrlInput: (force) => this.syncUrlInput(force),
+            onPageVisited: (visit) => {
+                if (!tabData.meta?.isFireEnabled) this.onPageVisited(visit);
+            },
+            onCreateTab: (url, shouldActivate) => this.createTab(
+                url,
+                shouldActivate,
+                tabData.meta?.isFireEnabled ? { meta: { isFireEnabled: true } } : {}
+            )
+        });
+    }
+
     createTab(initialUrl = 'about:home', activate = true, options = {}) {
         const tabId = `tab-${this.tabIdCounter++}`;
-        let finalUrl = parseUrl(initialUrl);
+        const searchEngine = this._searchEngineForTab(options.meta);
+        let finalUrl = parseUrl(initialUrl, { searchEngine });
         if (isAddonsUrl(initialUrl)) finalUrl = 'about:addons';
 
         const isHome = isHomeUrl(finalUrl);
         const isAddons = isAddonsUrl(finalUrl);
 
-        let defaultTitle = 'New Tab';
+        let defaultTitle = options.meta?.isFireEnabled ? 'Fire Tab' : 'New Tab';
         if (isAddons) defaultTitle = 'Add-ons & Themes';
         else if (!isHome) defaultTitle = 'Loading...';
 
@@ -92,32 +133,37 @@ export class TabController {
         this.lifecycle.runSync('beforeCreate', createContext);
         const tabData = createTabModel(createContext);
 
-        createWebviewElement({
-            tabData,
-            initialUrl: finalUrl,
-            container: this.webviewsContainer,
-            quickTools: this.quickTools
-        });
-
+        this._mountGuestWebview(tabData, finalUrl);
         this.tabBarView.mountTab(tabData);
         this.tabs.push(tabData);
-
-        bindWebviewEvents(tabData, {
-            isActiveTab: (id) => id === this.activeTabId,
-            tabBarView: this.tabBarView,
-            quickTools: this.quickTools,
-            findInPage: this.findInPage,
-            urlInput: this.urlInput,
-            onLoadingChanged: (loading, opts) => this.onLoadingChanged(loading, opts),
-            onControlsUpdated: () => this.updateControlsState(),
-            onSyncUrlInput: (force) => this.syncUrlInput(force),
-            onPageVisited: (visit) => this.onPageVisited(visit),
-            onCreateTab: (url, shouldActivate) => this.createTab(url, shouldActivate)
-        });
 
         this.lifecycle.runSync('created', tabData);
         if (activate) this.switchTab(tabId);
         return tabData;
+    }
+
+    replaceTabWebview(tabId, { partition }) {
+        const tab = this.tabs.find((t) => t.id === tabId);
+        if (!tab) return null;
+
+        tab.disposeWebview?.();
+        tab.webviewEl?.remove();
+        tab.partition = partition || 'persist:main';
+
+        const internal = isHomeUrl(tab.url) || isAddonsUrl(tab.url);
+        tab.loading = !internal;
+        this.tabBarView.setLoading(tab, tab.loading);
+
+        this._mountGuestWebview(tab, tab.url);
+
+        if (this.activeTabId === tab.id) {
+            tab.webviewEl?.classList.add('active');
+            this._syncInternalViewsForUrl(tab.url, tab);
+            this.updateControlsState();
+            this.onLoadingChanged(tab.loading, { instant: true });
+            this.onTabChanged(tab);
+        }
+        return tab;
     }
 
     toggleTabAudio(tabId) {
@@ -128,13 +174,14 @@ export class TabController {
         this.tabBarView.syncAudioMuteIcon(tab);
     }
 
-    _syncInternalViewsForUrl(url) {
+    _syncInternalViewsForUrl(url, tab = this.getActiveTab()) {
+        const placeholder = getSearchEngineConfig(this._searchEngineForTab(tab)).placeholder;
         if (isAddonsUrl(url)) {
             if (this.homeDashboard) this.homeDashboard.style.display = 'none';
             if (this.addonsDashboard) this.addonsDashboard.style.display = 'flex';
             if (this.urlInput) {
                 this.urlInput.value = 'about:addons';
-                this.urlInput.placeholder = 'Search Google or enter address...';
+                this.urlInput.placeholder = placeholder;
             }
             this.onOpenAddonsDashboard();
             return;
@@ -144,13 +191,16 @@ export class TabController {
             if (this.addonsDashboard) this.addonsDashboard.style.display = 'none';
             if (this.urlInput) {
                 this.urlInput.value = '';
-                this.urlInput.placeholder = 'Search Google or enter address...';
+                this.urlInput.placeholder = placeholder;
             }
             return;
         }
         if (this.homeDashboard) this.homeDashboard.style.display = 'none';
         if (this.addonsDashboard) this.addonsDashboard.style.display = 'none';
-        if (this.urlInput) this.urlInput.value = url;
+        if (this.urlInput) {
+            this.urlInput.value = url;
+            this.urlInput.placeholder = placeholder;
+        }
     }
 
     switchTab(tabId) {
@@ -166,7 +216,7 @@ export class TabController {
         const activeTab = this.tabs.find((t) => t.id === tabId);
         if (!activeTab) return;
 
-        this._syncInternalViewsForUrl(activeTab.url);
+        this._syncInternalViewsForUrl(activeTab.url, activeTab);
         this.updateControlsState();
         this.onLoadingChanged(!!activeTab.loading, { instant: true });
         this.tabBarView.scrollIntoView(activeTab);
@@ -237,11 +287,13 @@ export class TabController {
         const activeTab = this.getActiveTab();
         if (!activeTab) return;
 
+        const placeholder = getSearchEngineConfig(this._searchEngineForTab(activeTab)).placeholder;
+        this.urlInput.placeholder = placeholder;
+
         if (isAddonsUrl(activeTab.url)) {
             this.urlInput.value = 'about:addons';
         } else if (isHomeUrl(activeTab.url)) {
             this.urlInput.value = '';
-            this.urlInput.placeholder = 'Search Google or enter address...';
         } else {
             this.urlInput.value = activeTab.url;
         }
@@ -251,13 +303,14 @@ export class TabController {
         const activeTab = this.getActiveTab();
         if (!activeTab) return;
 
-        const target = parseUrl(inputUrl);
+        const searchEngine = this._searchEngineForTab(activeTab);
+        const target = parseUrl(inputUrl, { searchEngine });
         activeTab.url = target;
 
         if (isAddonsUrl(target)) {
             activeTab.url = 'about:addons';
             activeTab.title = 'Add-ons & Themes';
-            this._syncInternalViewsForUrl('about:addons');
+            this._syncInternalViewsForUrl('about:addons', activeTab);
             this.tabBarView.setTitle(activeTab, activeTab.title);
             this.tabBarView.refreshFavicon(activeTab);
             if (activeTab.webviewEl && activeTab.webviewEl.src !== 'about:blank') {
@@ -265,18 +318,20 @@ export class TabController {
             }
         } else if (isHomeUrl(target)) {
             activeTab.url = 'about:home';
-            activeTab.title = 'New Tab';
-            this._syncInternalViewsForUrl('about:home');
+            activeTab.title = activeTab.meta?.isFireEnabled ? 'Fire Tab' : 'New Tab';
+            this._syncInternalViewsForUrl('about:home', activeTab);
             this.tabBarView.setTitle(activeTab, activeTab.title);
             this.tabBarView.refreshFavicon(activeTab);
             if (activeTab.webviewEl && activeTab.webviewEl.src !== 'about:blank') {
                 activeTab.webviewEl.src = 'about:blank';
             }
         } else {
-            this._syncInternalViewsForUrl(target);
+            this._syncInternalViewsForUrl(target, activeTab);
             trackTabVisit(activeTab, target);
             if (activeTab.webviewEl) activeTab.webviewEl.src = target;
-            this.onPageVisited({ url: target, title: activeTab.title || target, tabId: activeTab.id });
+            if (!activeTab.meta?.isFireEnabled) {
+                this.onPageVisited({ url: target, title: activeTab.title || target, tabId: activeTab.id });
+            }
         }
 
         this.updateControlsState();

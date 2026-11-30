@@ -9,6 +9,7 @@ const { registerIpcHandlers } = require('./ipc');
 const { registerMediaSchemePrivileges, registerMediaProtocolHandler } = require('./protocols/mediaProtocol');
 const { setupSessionSecurity } = require('./sessions/sessionSecurityHeaders');
 const { configureBrowserSession } = require('./sessions/browserSessionFactory');
+const { markAppQuitting } = require('./sessions/fireShutdownCoordinator');
 const { registerWebContentsContainment } = require('./window/webContentsGuard');
 
 const beforeQuitHooks = [];
@@ -92,6 +93,7 @@ function bootstrapApplication() {
 
     let isQuittingCleanupDone = false;
     app.on('before-quit', async (event) => {
+        markAppQuitting();
         if (isQuittingCleanupDone || beforeQuitHooks.length === 0) return;
         event.preventDefault();
         isQuittingCleanupDone = true;

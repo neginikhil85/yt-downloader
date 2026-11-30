@@ -4,6 +4,7 @@ import { toggleSidebar } from '../../navigation.js';
 export function bindBrowserShortcuts({
     browserPanel,
     tabController,
+    fireTabController,
     popoverRegistry,
     shortcutsHelp,
     findInPage,
@@ -40,6 +41,10 @@ export function bindBrowserShortcuts({
             : null;
 
         switch (id) {
+            case 'newFireTab': fireTabController?.openNewFireTab(); break;
+            case 'toggleFireTab':
+                if (tabController.activeTabId) fireTabController?.toggleFireMode(tabController.activeTabId);
+                break;
             case 'newTab': actions.openNewTab(); break;
             case 'closeTab': if (tabController.activeTabId) tabController.closeTab(tabController.activeTabId); break;
             case 'reopenTab': tabController.reopenClosedTab(); break;

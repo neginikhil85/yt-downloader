@@ -10,7 +10,32 @@ export function isAddonsUrl(url) {
     return url === 'about:addons' || url === 'about:extensions' || url === 'about:themes';
 }
 
-export function parseUrl(input) {
+export const SEARCH_ENGINES = {
+    google: {
+        id: 'google',
+        label: 'Google',
+        badge: 'Google Search',
+        placeholder: 'Search Google or enter address...',
+        buildUrl: (query) => `https://www.google.com/search?q=${encodeURIComponent(query)}`
+    },
+    duckduckgo: {
+        id: 'duckduckgo',
+        label: 'DuckDuckGo',
+        badge: 'DuckDuckGo (Private)',
+        placeholder: 'Search DuckDuckGo privately or enter address...',
+        buildUrl: (query) => `https://duckduckgo.com/?q=${encodeURIComponent(query)}`
+    }
+};
+
+export function getSearchEngineConfig(engineId = 'google') {
+    return SEARCH_ENGINES[engineId] || SEARCH_ENGINES.google;
+}
+
+export function buildSearchUrl(query, engineId = 'google') {
+    return getSearchEngineConfig(engineId).buildUrl(query);
+}
+
+export function parseUrl(input, { searchEngine = 'google' } = {}) {
     let trimmed = (input || '').trim();
     if (!trimmed || isHomeUrl(trimmed)) {
         return 'about:home';
@@ -28,5 +53,5 @@ export function parseUrl(input) {
         return 'https://' + trimmed;
     }
 
-    return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
+    return buildSearchUrl(trimmed, searchEngine);
 }

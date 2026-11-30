@@ -24,7 +24,10 @@
         "SHORTCUT_EVENT": "browser-shortcut",
         "ENSURE_PARTITION": "browser-session:ensure",
         "CLEAR_PARTITION": "browser-session:clear",
-        "CLEAR_ORIGINS": "browser-session:clear-origins"
+        "CLEAR_ORIGINS": "browser-session:clear-origins",
+        "FIRE_SYNC_STATE": "browser-fire:sync-state",
+        "FIRE_APP_CLOSING_EVENT": "browser-fire:app-closing",
+        "FIRE_APP_CLOSE_READY": "browser-fire:app-close-ready"
     },
     "browserDownloads": {
         "LIST": "browser-download:list",

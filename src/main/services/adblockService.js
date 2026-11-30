@@ -408,6 +408,15 @@ function attachAdblockToSession(sess) {
     }
 }
 
+function detachAdblockFromSession(sess) {
+    if (!sess) return;
+    managedSessions.delete(sess);
+    try {
+        sess.webRequest.onBeforeRequest(null);
+        sess.webRequest.onHeadersReceived(null);
+    } catch {}
+}
+
 function guardCosmeticIpc() {
     if (!blocker) return;
     try {
@@ -512,6 +521,7 @@ function setAdblockEnabled(next) {
 module.exports = {
     initAdblockService,
     attachAdblockToSession,
+    detachAdblockFromSession,
     isAdblockEnabled,
     isAdblockReady,
     setAdblockEnabled

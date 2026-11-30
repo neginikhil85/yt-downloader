@@ -2,6 +2,7 @@ const { BrowserWindow } = require('electron');
 const path = require('path');
 const { attachWindowCrashHandler } = require('./services/crashReporter');
 const { attachGuestWebviewPreferences } = require('./window/webContentsGuard');
+const { attachWindowFireCloseGuard } = require('./sessions/fireShutdownCoordinator');
 
 let mainWindow = null;
 
@@ -32,12 +33,13 @@ function createMainWindow() {
     });
 
     attachWindowCrashHandler(mainWindow);
+    attachWindowFireCloseGuard(mainWindow);
 
     // Guest webviews: adblock scriptlets + Web Store install shim
     // sandbox: false is required so browserGuestPreload can require() local files
     // and @ghostery/adblocker-electron-preload (DOMMonitor + cosmetic CSS).
-    mainWindow.webContents.on('will-attach-webview', (event, webPreferences) => {
-        attachGuestWebviewPreferences(webPreferences);
+    mainWindow.webContents.on('will-attach-webview', (event, webPreferences, params) => {
+        attachGuestWebviewPreferences(webPreferences, params);
     });
 
     mainWindow.loadFile(path.join(__dirname, '..', '..', 'renderer', 'index.html'));

@@ -200,11 +200,19 @@ function handleWillDownload(event, item) {
     });
 }
 
+const attachedDownloadSessions = new WeakSet();
+
+function attachDownloadsToSession(sess) {
+    if (!sess || attachedDownloadSessions.has(sess)) return;
+    attachedDownloadSessions.add(sess);
+    sess.on('will-download', handleWillDownload);
+}
+
 function initBrowserDownloads(browserSession, mainWindowGetter) {
     getMainWindow = mainWindowGetter;
     downloadSession = browserSession;
     loadHistory();
-    browserSession.on('will-download', handleWillDownload);
+    attachDownloadsToSession(browserSession);
 }
 
 // --------------------------------------------------------------------------
@@ -280,7 +288,6 @@ function showDownloadInFolder(id) {
     if (fs.existsSync(dir)) shell.openPath(dir);
     return false;
 }
-
 function openDownloadsFolder() {
     shell.openPath(defaultDirectory());
     return defaultDirectory();
@@ -288,6 +295,7 @@ function openDownloadsFolder() {
 
 module.exports = {
     initBrowserDownloads,
+    attachDownloadsToSession,
     listDownloads,
     pauseDownload,
     resumeDownload,

@@ -22,6 +22,10 @@ async function clearPartitionData(partition) {
         sess.clearAuthCache(),
         sess.clearHostResolverCache()
     ]);
+    try {
+        const { releaseBrowserSession } = require('./browserSessionFactory');
+        releaseBrowserSession(partition);
+    } catch {}
     return { success: true, partition };
 }
 

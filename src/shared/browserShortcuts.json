@@ -5,6 +5,8 @@
             "title": "Tabs",
             "shortcuts": [
                 { "id": "newTab", "label": "New tab", "keys": ["Mod+T"] },
+                { "id": "newFireTab", "label": "New Fire tab (DuckDuckGo)", "keys": ["Mod+Shift+N"] },
+                { "id": "toggleFireTab", "label": "Toggle Fire mode on tab", "keys": ["Mod+Shift+F"] },
                 { "id": "closeTab", "label": "Close tab", "keys": ["Mod+W", "Mod+F4"] },
                 { "id": "reopenTab", "label": "Reopen closed tab", "keys": ["Mod+Shift+T"] },
                 { "id": "nextTab", "label": "Next tab", "keys": ["Ctrl+Tab", "Mod+PageDown"] },

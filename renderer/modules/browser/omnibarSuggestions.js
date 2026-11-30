@@ -4,14 +4,15 @@
 
 import { escapeHtml } from '../utils.js';
 import { getBrandIconHtml } from '../../data/brandIcons.js';
-import { parseUrl } from './urlUtils.js';
+import { parseUrl, getSearchEngineConfig } from './urlUtils.js';
 
 export class OmnibarSuggestions {
-    constructor({ input, container, historyManager, bookmarksManager, onNavigate, onCreateTab, onBeforeOpen }) {
+    constructor({ input, container, historyManager, bookmarksManager, getSearchEngine, onNavigate, onCreateTab, onBeforeOpen }) {
         this.input = input;
         this.container = container;
         this.historyManager = historyManager;
         this.bookmarksManager = bookmarksManager;
+        this.getSearchEngine = getSearchEngine || (() => 'google');
         this.onNavigate = onNavigate || (() => {});
         this.onCreateTab = onCreateTab || (() => {});
         this.onBeforeOpen = onBeforeOpen || (() => {});
@@ -119,12 +120,13 @@ export class OmnibarSuggestions {
             });
         }
 
-        // 4. Default Search Query Row
+        // 4. Default Search Query Row (DuckDuckGo in Fire Mode, Google otherwise)
+        const engine = getSearchEngineConfig(this.getSearchEngine());
         list.push({
             type: 'search',
             title: query,
-            url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
-            badge: 'Google Search',
+            url: engine.buildUrl(query),
+            badge: engine.badge,
             icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>'
         });
 
