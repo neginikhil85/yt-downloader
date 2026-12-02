@@ -1,0 +1,57 @@
+{
+    "botProtectionHosts": [
+        "challenges.cloudflare.com",
+        "cdn-cgi.cloudflare.com",
+        "cloudflareinsights.com",
+        "recaptcha.net",
+        "hcaptcha.com",
+        "arkoselabs.com",
+        "funcaptcha.com",
+        "captcha-delivery.com",
+        "datadome.co",
+        "perimeterx.net",
+        "px-cdn.net"
+    ],
+    "botProtectionPathFragments": [
+        "/cdn-cgi/",
+        "cdn-cgi/challenge-platform",
+        "turnstile",
+        "cf-turnstile",
+        "google.com/recaptcha",
+        "gstatic.com/recaptcha"
+    ],
+    "trustedPortalDomains": [
+        "gov.in",
+        "nic.in",
+        "gov",
+        "ac.in",
+        "edu.in",
+        "gov.uk",
+        "gc.ca",
+        "gov.au",
+        "onlinesbi.sbi",
+        "sbi.co.in",
+        "hdfcbank.com",
+        "icicibank.com",
+        "axisbank.com",
+        "kotak.com",
+        "npci.org.in",
+        "razorpay.com",
+        "cashfree.com",
+        "billdesk.com",
+        "ccavenue.com",
+        "payu.in",
+        "okta.com",
+        "auth0.com",
+        "duosecurity.com",
+        "login.microsoftonline.com",
+        "appleid.apple.com",
+        "irctc.co.in"
+    ],
+    "captchaFrameKeywords": [
+        "recaptcha",
+        "hcaptcha",
+        "turnstile",
+        "challenges.cloudflare.com"
+    ]
+}

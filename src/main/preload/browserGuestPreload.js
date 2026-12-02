@@ -17,31 +17,98 @@
 // ==========================================================================
 
 const { ipcRenderer, webFrame } = require('electron');
+const { CAPTCHA_FRAME_KEYWORDS } = require('../config/adblockBypass');
+
+let adblockBypassed = false;
+
+function buildChromeUserAgentDataShim() {
+    const ua = String(navigator.userAgent || '');
+    if (!ua.includes('Chrome/') || location.hostname.includes('accounts.google.com')) {
+        return '';
+    }
+    const match = ua.match(/Chrome\/([0-9]+(?:\.[0-9]+)*)/);
+    const fullVersion = match ? match[1] : '132.0.0.0';
+    const major = fullVersion.split('.')[0];
+    const isAndroid = ua.includes('Android');
+    const isWin = ua.includes('Windows');
+    const platform = isAndroid ? 'Android' : (isWin ? 'Windows' : (ua.includes('Macintosh') ? 'macOS' : 'Linux'));
+    const mobile = isAndroid || ua.includes('Mobile');
+
+    return `
+        (function () {
+            try {
+                const brands = [
+                    { brand: 'Not(A:Brand', version: '8' },
+                    { brand: 'Chromium', version: ${JSON.stringify(major)} },
+                    { brand: 'Google Chrome', version: ${JSON.stringify(major)} }
+                ];
+                const fullList = [
+                    { brand: 'Not(A:Brand', version: '8.0.0.0' },
+                    { brand: 'Chromium', version: ${JSON.stringify(fullVersion)} },
+                    { brand: 'Google Chrome', version: ${JSON.stringify(fullVersion)} }
+                ];
+                const uaData = {
+                    brands,
+                    mobile: ${mobile},
+                    platform: ${JSON.stringify(platform)},
+                    toJSON() { return { brands: this.brands, mobile: this.mobile, platform: this.platform }; },
+                    getHighEntropyValues(hints) {
+                        const out = { brands, mobile: ${mobile}, platform: ${JSON.stringify(platform)} };
+                        if (Array.isArray(hints)) {
+                            if (hints.includes('fullVersionList')) out.fullVersionList = fullList;
+                            if (hints.includes('uaFullVersion')) out.uaFullVersion = ${JSON.stringify(fullVersion)};
+                            if (hints.includes('architecture')) out.architecture = ${isAndroid ? "'arm'" : "'x86'"};
+                            if (hints.includes('bitness')) out.bitness = '64';
+                            if (hints.includes('model')) out.model = '';
+                            if (hints.includes('platformVersion')) out.platformVersion = ${isWin ? "'15.0.0'" : "'14.5.0'"};
+                        }
+                        return Promise.resolve(out);
+                    }
+                };
+                Object.defineProperty(Navigator.prototype, 'userAgentData', {
+                    configurable: true,
+                    get: () => uaData
+                });
+            } catch (_) {}
+        })();
+    `;
+}
 
 try {
     if (
         typeof window !== 'undefined' &&
-        window === window.top &&
         location.href &&
         !location.href.startsWith('devtools://') &&
         location.href !== 'about:blank'
     ) {
-        const payload = ipcRenderer.sendSync('adblock:get-sync-cosmetics', location.href);
-        if (payload && Array.isArray(payload.scripts) && payload.scripts.length > 0) {
-            const combined = payload.scripts
-                .map((s) => `try {\n${s}\n} catch (_) {}`)
-                .join('\n;\n');
+        const uaShim = buildChromeUserAgentDataShim();
+        if (uaShim && webFrame && typeof webFrame.executeJavaScript === 'function') {
+            webFrame.executeJavaScript(uaShim, true);
+        }
 
-            if (webFrame && typeof webFrame.executeJavaScript === 'function') {
-                webFrame.executeJavaScript(combined, true);
+        if (window === window.top) {
+            const payload = ipcRenderer.sendSync('adblock:get-sync-cosmetics', location.href);
+            adblockBypassed = Boolean(payload && payload.disabled);
+            if (!adblockBypassed && payload && Array.isArray(payload.scripts) && payload.scripts.length > 0) {
+                const combined = payload.scripts
+                    .map((s) => `try {\n${s}\n} catch (_) {}`)
+                    .join('\n;\n');
+
+                if (webFrame && typeof webFrame.executeJavaScript === 'function') {
+                    webFrame.executeJavaScript(combined, true);
+                }
             }
         }
     }
 } catch (_) {}
 
-// Keep Ghostery's DOMMonitor active for dynamic CSS / element hiding
-try {
-    require('@ghostery/adblocker-electron-preload');
-} catch (_) {}
+// Keep Ghostery's DOMMonitor active for dynamic CSS / element hiding on non-bypassed sites
+const currentHrefLower = String(location.href || '').toLowerCase();
+const isCaptchaFrame = CAPTCHA_FRAME_KEYWORDS.some((kw) => currentHrefLower.includes(kw));
+if (!adblockBypassed && !isCaptchaFrame) {
+    try {
+        require('@ghostery/adblocker-electron-preload');
+    } catch (_) {}
+}
 
 require('./webstoreCompat.js');

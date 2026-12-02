@@ -11,10 +11,6 @@ function isGoogleAuthUrl(url) {
         url.includes('oauth2.googleapis.com');
 }
 
-function isWebStoreUrl(url) {
-    return url.includes('chromewebstore.google.com') || url.includes('chrome.google.com');
-}
-
 function isYoutubeMediaUrl(url) {
     return url.includes('youtube.com') ||
         url.includes('youtube-nocookie.com') ||
@@ -35,13 +31,29 @@ function applyGoogleAuthSpoofing(headers) {
     }
 }
 
-function applyWebStoreClientHints(headers) {
+function applyClientHintsForUserAgent(headers) {
     const uaHeader = headers['User-Agent'] || '';
+    const isNonChromeUa = uaHeader.includes('Firefox/') ||
+        (uaHeader.includes('Safari/') && !uaHeader.includes('Chrome/'));
+
+    if (isNonChromeUa) {
+        for (const key of CLIENT_HINT_HEADERS) {
+            delete headers[key];
+        }
+        return;
+    }
+
     const isWin = uaHeader.includes('Windows');
-    const isMac = uaHeader.includes('Macintosh') || (process.platform === 'darwin' && !isWin);
-    headers['sec-ch-ua'] = `"Not(A:Brand";v="8", "Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}"`;
-    headers['sec-ch-ua-mobile'] = uaHeader.includes('Mobile') ? '?1' : '?0';
-    headers['sec-ch-ua-platform'] = isWin ? '"Windows"' : (isMac ? '"macOS"' : '"Linux"');
+    const isAndroid = uaHeader.includes('Android');
+    const isMac = !isWin && !isAndroid && (uaHeader.includes('Macintosh') || process.platform === 'darwin');
+    const chromeMatch = uaHeader.match(/Chrome\/([0-9]+)/);
+    const major = chromeMatch ? chromeMatch[1] : CHROME_MAJOR;
+
+    headers['sec-ch-ua'] = `"Not(A:Brand";v="8", "Chromium";v="${major}", "Google Chrome";v="${major}"`;
+    headers['sec-ch-ua-mobile'] = (uaHeader.includes('Mobile') || isAndroid) ? '?1' : '?0';
+    headers['sec-ch-ua-platform'] = isAndroid
+        ? '"Android"'
+        : (isWin ? '"Windows"' : (isMac ? '"macOS"' : '"Linux"'));
 }
 
 function applyYoutubeEmbedHeaders(details) {
@@ -73,13 +85,14 @@ function setupSessionSecurity(sess, { ownHeadersReceived = true } = {}) {
         const googleAuth = isGoogleAuthUrl(url);
 
         sanitizeUserAgentHeader(headers);
-        if (googleAuth) applyGoogleAuthSpoofing(headers);
+        if (googleAuth) {
+            applyGoogleAuthSpoofing(headers);
+        } else {
+            applyClientHintsForUserAgent(headers);
+        }
         if (isYoutubeMediaUrl(url)) {
             headers['Referer'] = 'https://www.youtube.com/';
             headers['Origin'] = 'https://www.youtube.com';
-        }
-        if (isWebStoreUrl(url) && !googleAuth) {
-            applyWebStoreClientHints(headers);
         }
 
         callback({ requestHeaders: headers });

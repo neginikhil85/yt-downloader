@@ -8,6 +8,11 @@
 const { app, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const {
+    BOT_PROTECTION_HOSTS,
+    BOT_PROTECTION_PATH_FRAGMENTS,
+    TRUSTED_PORTAL_DOMAINS
+} = require('../config/adblockBypass');
 
 let ElectronBlocker = null;
 let fullLists = [];
@@ -247,34 +252,41 @@ if (ElectronBlocker) {
     }
 }
 
+function matchesHost(host, domain) {
+    return host === domain || host.endsWith('.' + domain);
+}
+
 /**
- * Cloudflare / bot-management endpoints must never be filtered.
+ * Bot-protection, CAPTCHA, and verification endpoints must never be filtered.
  */
 function isBotProtectionRequest(url) {
     if (!url) return false;
     const lower = url.toLowerCase();
 
-    if (lower.includes('/cdn-cgi/')) return true;
-    if (lower.includes('cdn-cgi/challenge-platform')) return true;
-    if (lower.includes('challenges.cloudflare.com')) return true;
-    if (lower.includes('turnstile')) return true;
-    if (lower.includes('cf-turnstile')) return true;
+    if (BOT_PROTECTION_PATH_FRAGMENTS.some((fragment) => lower.includes(fragment))) {
+        return true;
+    }
 
     try {
         const host = new URL(url).hostname.toLowerCase();
-        if (
-            host === 'challenges.cloudflare.com' ||
-            host.endsWith('.challenges.cloudflare.com') ||
-            host === 'cdn-cgi.cloudflare.com' ||
-            host === 'cloudflareinsights.com' ||
-            host.endsWith('.cloudflareinsights.com') ||
-            host === 'static.cloudflareinsights.com'
-        ) {
-            return true;
-        }
+        return BOT_PROTECTION_HOSTS.some((d) => matchesHost(host, d));
     } catch (_) {}
 
     return false;
+}
+
+function isTrustedPortalUrl(url) {
+    if (!url) return false;
+    try {
+        const host = new URL(url).hostname.toLowerCase();
+        return TRUSTED_PORTAL_DOMAINS.some((d) => matchesHost(host, d));
+    } catch (_) {
+        return false;
+    }
+}
+
+function shouldBypassAdblock(url, initiatorUrl = '') {
+    return isBotProtectionRequest(url) || isTrustedPortalUrl(url) || isTrustedPortalUrl(initiatorUrl);
 }
 
 function isYouTubeUrl(url) {
@@ -297,8 +309,8 @@ function registerSyncCosmeticsListener() {
     try {
         ipcMain.removeAllListeners('adblock:get-sync-cosmetics');
         ipcMain.on('adblock:get-sync-cosmetics', (event, url) => {
-            if (!enabled || !url || isBotProtectionRequest(url)) {
-                event.returnValue = { scripts: [], styles: '' };
+            if (!enabled || !url || shouldBypassAdblock(url)) {
+                event.returnValue = { scripts: [], styles: '', disabled: true };
                 return;
             }
             try {
@@ -354,7 +366,8 @@ function attachNetworkHandlersToSession(sess) {
     if (!sess || !blocker) return;
 
     sess.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
-        if (!enabled || isBotProtectionRequest(details.url)) {
+        const initiatorUrl = details.initiator || details.referrer || '';
+        if (!enabled || shouldBypassAdblock(details.url, initiatorUrl)) {
             callback({});
             return;
         }
@@ -428,7 +441,7 @@ function guardCosmeticIpc() {
 
         ipcMain.removeHandler('@ghostery/adblocker/inject-cosmetic-filters');
         ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', async (event, url, msg) => {
-            if (!enabled || isBotProtectionRequest(url)) return;
+            if (!enabled || shouldBypassAdblock(url)) return;
             if (msg === undefined) return;
             return blocker.onInjectCosmeticFilters(event, url, msg);
         });

@@ -50,7 +50,21 @@ function configureCommandLineSwitches() {
     app.commandLine.appendSwitch('allow-insecure-localhost');
 }
 
+function configureHostDnsResolver() {
+    if (typeof app.configureHostResolver !== 'function') return;
+    try {
+        app.configureHostResolver({
+            enableBuiltInResolver: true,
+            secureDnsMode: 'automatic',
+            enableAdditionalDnsQueryTypes: true
+        });
+    } catch (err) {
+        console.warn('[Network] Host resolver config notice:', err.message);
+    }
+}
+
 async function onAppReady() {
+    configureHostDnsResolver();
     setupSessionSecurity(session.defaultSession);
     registerMediaProtocolHandler();
 

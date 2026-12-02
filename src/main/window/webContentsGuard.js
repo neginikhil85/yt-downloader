@@ -1,3 +1,4 @@
+const { BrowserWindow } = require('electron');
 const path = require('path');
 const { resolvePageShortcut } = require('../browserShortcuts');
 const IPC = require('../../shared/ipcChannels.json');
@@ -22,6 +23,29 @@ function attachGuestWebviewPreferences(webPreferences, params) {
     webPreferences.sandbox = false;
 }
 
+function isAuthOrScriptPopup(url, disposition, features) {
+    if (!url || url === 'about:blank' || url.startsWith('javascript:')) return true;
+    if (typeof features === 'string' && /\b(width|height|left|top|popup|menubar|toolbar|location|resizable)\b/i.test(features)) {
+        return true;
+    }
+    if (
+        disposition === 'new-window' &&
+        /accounts\.google\.com|login\.microsoftonline\.com|appleid\.apple\.com|\/oauth|authorize|signin|otp|digilocker|epfindia/i.test(url)
+    ) {
+        return true;
+    }
+    return false;
+}
+
+function parsePopupDimension(features, name, fallback, min, max) {
+    if (typeof features !== 'string') return fallback;
+    const match = features.match(new RegExp(`\\b${name}\\s*=\\s*(\\d+)`, 'i'));
+    if (!match) return fallback;
+    const parsed = parseInt(match[1], 10);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(min, Math.min(max, parsed));
+}
+
 function registerWebContentsContainment(app, getMainWindow) {
     const routeToTab = (url, disposition) => {
         if (url && /^https?:/i.test(url)) {
@@ -33,12 +57,34 @@ function registerWebContentsContainment(app, getMainWindow) {
         return { action: 'deny' };
     };
 
+    const handleGuestWindowOpen = ({ url, disposition, features }) => {
+        // Preserve real popups (OTP, OAuth, DigiLocker, payment gateways) so window.opener stays intact
+        if (isAuthOrScriptPopup(url, disposition, features)) {
+            const mainWin = getMainWindow();
+            return {
+                action: 'allow',
+                overrideBrowserWindowOptions: {
+                    width: parsePopupDimension(features, 'width', 980, 360, 1440),
+                    height: parsePopupDimension(features, 'height', 720, 320, 1000),
+                    autoHideMenuBar: true,
+                    parent: mainWin && !mainWin.isDestroyed() ? mainWin : undefined,
+                    webPreferences: {
+                        contextIsolation: true,
+                        nodeIntegration: false,
+                        sandbox: true
+                    }
+                }
+            };
+        }
+        return routeToTab(url, disposition);
+    };
+
     app.on('web-contents-created', (event, contents) => {
         let type = '';
         try { type = contents.getType(); } catch (e) {}
 
         if (type === 'webview') {
-            contents.setWindowOpenHandler(({ url, disposition }) => routeToTab(url, disposition));
+            contents.setWindowOpenHandler(handleGuestWindowOpen);
             contents.on('before-input-event', (e, input) => {
                 const hit = resolvePageShortcut(input);
                 if (!hit) return;
@@ -49,16 +95,24 @@ function registerWebContentsContainment(app, getMainWindow) {
         }
 
         if (type === 'window') {
-            contents.on('will-attach-webview', (evt, webPreferences, params) => {
-                attachGuestWebviewPreferences(webPreferences, params);
-            });
-            contents.setWindowOpenHandler(({ url, disposition }) => routeToTab(url, disposition));
-            contents.on('will-navigate', (e, url) => {
-                if (!url.startsWith('file://')) {
-                    e.preventDefault();
-                    routeToTab(url, 'foreground-tab');
-                }
-            });
+            const mainWin = getMainWindow();
+            const isMainWindow = Boolean(mainWin && !mainWin.isDestroyed() && mainWin.webContents.id === contents.id);
+
+            if (isMainWindow) {
+                contents.on('will-attach-webview', (evt, webPreferences, params) => {
+                    attachGuestWebviewPreferences(webPreferences, params);
+                });
+                contents.setWindowOpenHandler(({ url, disposition }) => routeToTab(url, disposition));
+                contents.on('will-navigate', (e, url) => {
+                    if (!url.startsWith('file://')) {
+                        e.preventDefault();
+                        routeToTab(url, 'foreground-tab');
+                    }
+                });
+            } else {
+                // Guest popup BrowserWindow: allow normal navigation and nested popups
+                contents.setWindowOpenHandler(handleGuestWindowOpen);
+            }
         }
     });
 }
