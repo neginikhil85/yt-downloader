@@ -91,10 +91,21 @@ function resetMediaElements({ iframeEl, videoEl, audioEl, playerControls }) {
         audioEl.removeAttribute('src');
     }
     if (playerControls) playerControls.style.display = 'none';
+
+    const tabBtnAudio = byId('tab-btn-audio');
+    const audioList = byId('yt-audio-list');
+    if (tabBtnAudio) tabBtnAudio.textContent = 'Audio';
+    if (audioList) {
+        audioList.innerHTML = '<button class="yt-menu-opt active" data-audio-key="default">Default Audio</button>';
+    }
 }
 
 export async function loadYoutubeStream(video, onResolutionsLoaded) {
     state.currentVideoData = video;
+    state.cachedResolutions = [];
+    state.cachedAudioTracks = [];
+    state.selectedAudioTrack = null;
+    state.currentQuality = 'auto';
     switchView('player');
 
     const iframeEl = byId('cinema-iframe');
@@ -146,8 +157,8 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
     try {
         const formatsRes = await window.electronAPI.getVideoFormats(video.url);
         if (formatsRes?.success) {
-            if (formatsRes.resolutions?.length > 0) {
-                onResolutionsLoaded?.(formatsRes.resolutions);
+            if (formatsRes.resolutions?.length > 0 || formatsRes.audioTracks?.length > 0) {
+                onResolutionsLoaded?.(formatsRes.resolutions || [], formatsRes.audioTracks || []);
             }
             if (formatsRes.streamUrl) {
                 startPlaying(formatsRes.streamUrl, formatsRes.audioUrl);
@@ -172,6 +183,10 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
 }
 
 export function loadLocalMediaFile(file) {
+    state.cachedResolutions = [];
+    state.cachedAudioTracks = [];
+    state.selectedAudioTrack = null;
+    state.currentQuality = 'auto';
     switchView('player');
 
     const iframeEl = byId('cinema-iframe');

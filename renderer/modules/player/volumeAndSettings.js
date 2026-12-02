@@ -2,6 +2,32 @@ import { byId, qsa } from '../../core/domUtils.js';
 import { appEvents } from '../../core/eventBus.js';
 import { state } from '../state.js';
 
+function findMatchingResolution(resolutions = [], quality = 'auto') {
+    if (!Array.isArray(resolutions) || resolutions.length === 0) return null;
+    if (quality === 'auto') {
+        return resolutions.find((r) => r.height === 1080 && r.streamUrl) ||
+            resolutions.find((r) => r.height > 0 && r.height <= 1080 && r.streamUrl) ||
+            resolutions.find((r) => r.height > 0 && r.streamUrl) ||
+            null;
+    }
+    const targetHeight = parseInt(quality, 10);
+    return resolutions.find((r) => r.quality === quality || (targetHeight && r.height === targetHeight)) || null;
+}
+
+function resolveStreamsForCurrentAudio(matchedRes) {
+    if (!matchedRes) return { streamUrl: null, audioUrl: null };
+    const track = state.selectedAudioTrack;
+    if (track?.audioUrl) {
+        if (matchedRes.audioUrl) {
+            return { streamUrl: matchedRes.streamUrl, audioUrl: track.audioUrl };
+        }
+        if (!track.isDefault && matchedRes.adaptiveStreamUrl) {
+            return { streamUrl: matchedRes.adaptiveStreamUrl, audioUrl: track.audioUrl };
+        }
+    }
+    return { streamUrl: matchedRes.streamUrl, audioUrl: matchedRes.audioUrl };
+}
+
 function applyStreamAndRestore({ videoEl, audioEl, streamUrl, audioUrl, savedTime, wasPlaying }) {
     videoEl.src = streamUrl;
     if (audioUrl && audioEl) {
@@ -26,8 +52,65 @@ function applyStreamAndRestore({ videoEl, audioEl, streamUrl, audioUrl, savedTim
     }, { once: true });
 }
 
+function switchAudioTrack(track, audioOpts) {
+    if (!track?.audioUrl) return;
+    audioOpts.forEach((o) => o.classList.remove('active'));
+    const clickedBtn = audioOpts.find((o) => o.dataset.audioKey === track.key);
+    if (clickedBtn) clickedBtn.classList.add('active');
+
+    const settingsMenu = byId('yt-settings-menu');
+    if (settingsMenu) settingsMenu.style.display = 'none';
+
+    const videoEl = byId('cinema-video');
+    const audioEl = byId('cinema-audio');
+    if (!videoEl || !audioEl) return;
+
+    state.selectedAudioTrack = track;
+    const savedTime = videoEl.currentTime || 0;
+    const wasPlaying = !videoEl.paused;
+    const matchedRes = findMatchingResolution(state.cachedResolutions || [], state.currentQuality || 'auto');
+
+    // If current video element is muxed (audio baked in), switch to adaptive video + selected audio track
+    const needsVideoSwap = matchedRes && !matchedRes.audioUrl && (
+        (!track.isDefault && matchedRes.adaptiveStreamUrl) ||
+        (track.isDefault && matchedRes.streamUrl && videoEl.src !== matchedRes.streamUrl)
+    );
+
+    if (needsVideoSwap) {
+        const { streamUrl, audioUrl } = resolveStreamsForCurrentAudio(matchedRes);
+        if (streamUrl) {
+            applyStreamAndRestore({ videoEl, audioEl, streamUrl, audioUrl, savedTime, wasPlaying });
+            return;
+        }
+    }
+
+    // Adaptive playback: swap only the audio track while keeping the video stream intact
+    if (wasPlaying) videoEl.pause();
+    audioEl.pause();
+    audioEl.src = track.audioUrl;
+    audioEl.volume = videoEl.volume;
+    audioEl.muted = videoEl.muted;
+    audioEl.playbackRate = videoEl.playbackRate;
+
+    let settled = false;
+    const resumeAfterTrackSwap = () => {
+        if (settled) return;
+        settled = true;
+        if (savedTime > 0) {
+            try { audioEl.currentTime = savedTime; } catch {}
+        }
+        if (wasPlaying) {
+            videoEl.play().catch(() => {});
+            audioEl.play().catch((e) => console.warn('Audio track play notice:', e.message || e));
+        }
+    };
+    audioEl.addEventListener('loadedmetadata', resumeAfterTrackSwap, { once: true });
+    audioEl.addEventListener('error', resumeAfterTrackSwap, { once: true });
+}
+
 async function switchStreamQuality(btn, qualityOpts) {
     const quality = btn.dataset.quality || 'auto';
+    state.currentQuality = quality;
     qualityOpts.forEach((o) => o.classList.remove('active'));
     btn.classList.add('active');
 
@@ -40,20 +123,15 @@ async function switchStreamQuality(btn, qualityOpts) {
 
     const savedTime = videoEl.currentTime || 0;
     const wasPlaying = !videoEl.paused;
-    const cached = state.cachedResolutions || [];
-
-    const matchedRes = quality === 'auto'
-        ? (cached.find((r) => r.height === 1080 && r.streamUrl) ||
-           cached.find((r) => r.height > 0 && r.height <= 1080 && r.streamUrl) ||
-           cached.find((r) => r.height > 0 && r.streamUrl))
-        : cached.find((r) => r.quality === quality || (parseInt(quality, 10) && r.height === parseInt(quality, 10)));
+    const matchedRes = findMatchingResolution(state.cachedResolutions || [], quality);
 
     if (matchedRes?.streamUrl) {
+        const { streamUrl, audioUrl } = resolveStreamsForCurrentAudio(matchedRes);
         applyStreamAndRestore({
             videoEl,
             audioEl,
-            streamUrl: matchedRes.streamUrl,
-            audioUrl: matchedRes.audioUrl,
+            streamUrl,
+            audioUrl,
             savedTime,
             wasPlaying
         });
@@ -95,8 +173,10 @@ export function bindVolumeAndSettings({ videoEl }) {
     const btnSettings = byId('btn-settings');
     const settingsMenu = byId('yt-settings-menu');
     const tabBtnQuality = byId('tab-btn-quality');
+    const tabBtnAudio = byId('tab-btn-audio');
     const tabBtnSpeed = byId('tab-btn-speed');
     const qualityList = byId('yt-quality-list');
+    const audioList = byId('yt-audio-list');
     const speedList = byId('yt-speed-list');
 
     let previousVolume = 0.9;
@@ -128,23 +208,22 @@ export function bindVolumeAndSettings({ videoEl }) {
         }
     });
 
-    if (tabBtnQuality && tabBtnSpeed && qualityList && speedList) {
-        tabBtnQuality.addEventListener('click', (e) => {
-            e.stopPropagation();
-            tabBtnQuality.classList.add('active');
-            tabBtnSpeed.classList.remove('active');
-            qualityList.style.display = 'flex';
-            speedList.style.display = 'none';
-        });
+    const menuTabs = [
+        { btn: tabBtnQuality, list: qualityList },
+        { btn: tabBtnAudio, list: audioList },
+        { btn: tabBtnSpeed, list: speedList }
+    ].filter((t) => t.btn && t.list);
 
-        tabBtnSpeed.addEventListener('click', (e) => {
+    menuTabs.forEach(({ btn, list }) => {
+        btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            tabBtnSpeed.classList.add('active');
-            tabBtnQuality.classList.remove('active');
-            speedList.style.display = 'flex';
-            qualityList.style.display = 'none';
+            menuTabs.forEach((other) => {
+                const isTarget = other.btn === btn;
+                other.btn.classList.toggle('active', isTarget);
+                other.list.style.display = isTarget ? 'flex' : 'none';
+            });
         });
-    }
+    });
 
     if (btnSettings && settingsMenu) {
         btnSettings.addEventListener('click', (e) => {
@@ -181,9 +260,12 @@ export function bindVolumeAndSettings({ videoEl }) {
     };
 }
 
-export function renderDynamicResolutions(resolutions = []) {
+export function renderDynamicResolutions(resolutions = [], audioTracks = []) {
     state.cachedResolutions = resolutions;
+    state.cachedAudioTracks = audioTracks;
     const qualityList = byId('yt-quality-list');
+    const audioList = byId('yt-audio-list');
+    const tabBtnAudio = byId('tab-btn-audio');
     const dlPresetsContainer = byId('player-dl-presets');
 
     if (qualityList && resolutions.length > 0) {
@@ -199,6 +281,41 @@ export function renderDynamicResolutions(resolutions = []) {
         qualityOpts.forEach((btn) => {
             btn.addEventListener('click', () => switchStreamQuality(btn, qualityOpts));
         });
+    }
+
+    if (tabBtnAudio) {
+        tabBtnAudio.textContent = audioTracks.length > 1 ? `Audio (${audioTracks.length})` : 'Audio';
+    }
+
+    if (audioList) {
+        audioList.innerHTML = '';
+        if (audioTracks.length === 0) {
+            const btn = document.createElement('button');
+            btn.className = 'yt-menu-opt active';
+            btn.dataset.audioKey = 'default';
+            btn.textContent = 'Original';
+            audioList.appendChild(btn);
+        } else {
+            const defaultTrack = audioTracks.find((t) => t.isDefault) || audioTracks[0];
+            if (!state.selectedAudioTrack && defaultTrack) {
+                state.selectedAudioTrack = defaultTrack;
+            }
+            const activeKey = state.selectedAudioTrack?.key || defaultTrack?.key;
+
+            audioTracks.forEach((track) => {
+                const btn = document.createElement('button');
+                btn.className = `yt-menu-opt${track.key === activeKey ? ' active' : ''}`;
+                btn.dataset.audioKey = track.key;
+                btn.textContent = track.label;
+                audioList.appendChild(btn);
+            });
+
+            const audioOpts = qsa('.yt-menu-opt', audioList);
+            audioOpts.forEach((btn, idx) => {
+                const track = audioTracks[idx];
+                if (track) btn.addEventListener('click', () => switchAudioTrack(track, audioOpts));
+            });
+        }
     }
 
     if (dlPresetsContainer && resolutions.length > 0) {
