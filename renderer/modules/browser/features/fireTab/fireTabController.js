@@ -32,8 +32,9 @@ export class FireTabController {
 
     _init() {
         this._mountOmnibarEngineTag();
+        this._bindHeaderFireButton();
 
-        this.tabController.registerTabAction((tabData) => this._createTabFireButton(tabData));
+        this.tabController.registerTabAction((tabData) => this._createTabFireIndicator(tabData));
 
         this.tabController.registerLifecycleHook('beforeCreate', (ctx) => {
             if (!ctx.meta?.isFireEnabled) return;
@@ -108,7 +109,7 @@ export class FireTabController {
                 this.tabController.tabBarView.setTitle(tab, 'Fire Tab');
             }
             this.tabController.replaceTabWebview(tab.id, { partition: firePartition });
-            this._pulseTabButton(tab);
+            this._pulseFireButton();
         } else {
             const prevPartition = tab.partition;
             if (tab.url === 'about:home' && tab.title === 'Fire Tab') {
@@ -124,30 +125,32 @@ export class FireTabController {
         this._syncMainProcessState();
     }
 
-    _createTabFireButton(tabData) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tab-fire-toggle-btn';
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.toggleFireMode(tabData.id);
-        });
-        tabData._fireBtnEl = btn;
-        this._updateButtonPresentation(btn, Boolean(tabData.meta?.isFireEnabled));
-        return btn;
-    }
-
-    _updateButtonPresentation(btn, isFire) {
+    _bindHeaderFireButton() {
+        const btn = this.dom.btnFireTab;
         if (!btn) return;
-        btn.classList.toggle('active', isFire);
-        btn.innerHTML = isFire ? FILLED_FLAME_SVG : TAB_FLAME_SVG;
-        btn.title = isFire
-            ? 'Fire Mode ON (DuckDuckGo) — Auto-burns tab data on close. Click to turn off (⌘⇧F)'
-            : 'Enable Fire Mode — Private DuckDuckGo search & auto-burn on close (⌘⇧F)';
+        btn.addEventListener('click', (e) => {
+            const openSeparate = e.metaKey || e.ctrlKey || e.shiftKey;
+            const activeTab = this.tabController.getActiveTab();
+            if (openSeparate || !activeTab || isAddonsUrl(activeTab.url)) {
+                this.openNewFireTab();
+                return;
+            }
+            this.toggleFireMode(activeTab.id);
+        });
     }
 
-    _pulseTabButton(tab) {
-        const btn = tab._fireBtnEl;
+    _createTabFireIndicator(tabData) {
+        const badge = document.createElement('span');
+        badge.className = 'tab-fire-indicator';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.innerHTML = FILLED_FLAME_SVG;
+        tabData._fireIndicatorEl = badge;
+        badge.style.display = tabData.meta?.isFireEnabled ? 'inline-flex' : 'none';
+        return badge;
+    }
+
+    _pulseFireButton() {
+        const btn = this.dom.btnFireTab;
         if (!btn) return;
         btn.classList.remove('igniting');
         void btn.offsetWidth;
@@ -185,9 +188,8 @@ export class FireTabController {
     _syncTabVisualState(tab) {
         const isFire = Boolean(tab?.meta?.isFireEnabled);
         tab.tabEl?.classList.toggle('fire-tab-active', isFire);
-        if (tab._fireBtnEl) {
-            tab._fireBtnEl.style.display = isAddonsUrl(tab.url) ? 'none' : 'inline-flex';
-            this._updateButtonPresentation(tab._fireBtnEl, isFire);
+        if (tab._fireIndicatorEl) {
+            tab._fireIndicatorEl.style.display = isFire && !isAddonsUrl(tab.url) ? 'inline-flex' : 'none';
         }
     }
 
@@ -209,6 +211,18 @@ export class FireTabController {
         const addressBar = this.dom.toolbar.urlInput?.closest('.browser-address-bar');
         addressBar?.classList.toggle('fire-mode-active', isFire);
         this.dom.homeDashboard?.classList.toggle('fire-mode-active', isFire);
+
+        const headerBtn = this.dom.btnFireTab;
+        if (headerBtn) {
+            headerBtn.classList.toggle('active', isFire);
+            const iconWrap = headerBtn.querySelector('.fire-tab-btn-icon');
+            if (iconWrap) iconWrap.outerHTML = isFire
+                ? FILLED_FLAME_SVG.replace('<svg ', '<svg class="fire-tab-btn-icon" aria-hidden="true" ')
+                : TAB_FLAME_SVG.replace('<svg ', '<svg class="fire-tab-btn-icon" aria-hidden="true" ');
+            headerBtn.title = isFire
+                ? 'Fire Mode ON (DuckDuckGo) — Click to turn off (⌘⇧F) • ⌘/Ctrl+Click for New Fire Tab'
+                : 'Enable Fire Mode on current tab (⌘⇧F) • ⌘/Ctrl+Click for New Fire Tab';
+        }
 
         const homeInput = this.dom.home?.homeSearchInput;
         if (homeInput) {

@@ -29,7 +29,7 @@ export const BRAND_ICONS = {
     },
     wikipedia: {
         bg: 'rgba(125, 125, 125, 0.12)',
-        svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M12.09 13.92 14.54 7.6h1.93l-3.53 8.8h-1.85L8.43 9.94 5.77 16.4H3.84L7.5 7.6h1.93l2.66 6.32zM21.5 7.6h-2.1l-2.4 6.32-2.4-6.32H12.5l3.5 8.8h1.9l3.6-8.8z"/></svg>`
+        svg: `<svg viewBox="0 0 24 24" width="100%" height="100%"><text x="12" y="18" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17.5" font-weight="500" fill="currentColor">W</text></svg>`
     },
     spotify: {
         bg: 'rgba(30, 215, 96, 0.1)',
@@ -73,7 +73,7 @@ export function getBrandIconHtml(url, name, isLarge = false) {
         if (url && (url.includes('addon') || url.includes('extension') || url.includes('theme'))) {
             const svgPuzzle = `<svg width="${isLarge ? 28 : 15}" height="${isLarge ? 28 : 15}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a1.5 1.5 0 0 0-3 0V5H6a2 2 0 0 0-2 2v4H2.5a1.5 1.5 0 0 0 0 3H4v4a2 2 0 0 0 2 2h4v1.5a1.5 1.5 0 0 0 3 0V20h4a2 2 0 0 0 2-2v-4h1.5a1.5 1.5 0 0 0 0-3z"></path></svg>`;
             if (isLarge) {
-                return `<div class="home-app-icon-wrap" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">${svgPuzzle}</div>`;
+                return `<div class="home-app-icon-wrap" style="--brand-tint: rgba(59, 130, 246, 0.15); color: var(--br-accent, #60a5fa);">${svgPuzzle}</div>`;
             } else {
                 return `<div class="tab-favicon-wrap" style="color: #60a5fa;">${svgPuzzle}</div>`;
             }
@@ -83,7 +83,7 @@ export function getBrandIconHtml(url, name, isLarge = false) {
     if (!url || url === 'about:home' || url === 'about:blank' || url === 'home') {
         const svgGlobe = `<svg width="${isLarge ? 28 : 14}" height="${isLarge ? 28 : 14}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`;
         if (isLarge) {
-            return `<div class="home-app-icon-wrap" style="background: rgba(255,255,255,0.06); color: #9aa0a6;">${svgGlobe}</div>`;
+            return `<div class="home-app-icon-wrap" style="--brand-tint: rgba(255,255,255,0.06); color: var(--br-text-muted, #9aa0a6);">${svgGlobe}</div>`;
         } else {
             return `<div class="tab-favicon-wrap" style="color: #9aa0a6;">${svgGlobe}</div>`;
         }
@@ -93,7 +93,7 @@ export function getBrandIconHtml(url, name, isLarge = false) {
     if (brandKey && BRAND_ICONS[brandKey]) {
         const brand = BRAND_ICONS[brandKey];
         if (isLarge) {
-            return `<div class="home-app-icon-wrap" style="background: ${brand.bg}; color: var(--br-text);">${brand.svg}</div>`;
+            return `<div class="home-app-icon-wrap" style="--brand-tint: ${brand.bg}; color: var(--br-text);">${brand.svg}</div>`;
         } else {
             return `<div class="tab-favicon-wrap" style="color: var(--br-text);">${brand.svg}</div>`;
         }

@@ -22,12 +22,12 @@ export class TabBarView {
         tabEl.className = 'browser-tab';
         tabEl.id = `header-tab-${tabData.id}`;
         tabEl.innerHTML = `
+            <span class="tab-custom-actions"></span>
             <div class="tab-favicon-container">
                 ${getBrandIconHtml(tabData.url, tabData.title)}
             </div>
             <div class="tab-spinner"></div>
             <span class="tab-title"></span>
-            <span class="tab-custom-actions"></span>
             <span class="tab-audio-icon" style="display: none;" title="Audio playing — Click to mute">🔊</span>
             <button class="tab-close-btn" title="Close Tab (⌘W / Ctrl+W)">✕</button>
         `;

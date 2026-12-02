@@ -5,6 +5,7 @@ export function queryBrowserDom() {
         browserPanel: byId('view-browser'),
         tabsContainer: byId('browser-tabs-scroll'),
         btnNewTab: byId('browser-btn-new-tab'),
+        btnFireTab: byId('browser-btn-fire-tab'),
         webviewsContainer: byId('browser-webview-container'),
         homeDashboard: byId('browser-home-dashboard'),
         addonsDashboard: byId('browser-addons-dashboard'),
