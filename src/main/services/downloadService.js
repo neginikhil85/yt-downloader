@@ -4,13 +4,15 @@ const fs = require('fs');
 const { app } = require('electron');
 const { YT_DLP_PATH, FFMPEG_DIR } = require('../config/paths');
 const { getExtractorArgs } = require('../config/ytDlpConfig');
+const { getYtCookieArgs } = require('./youtubeCookies');
+const { classifyYtDlpError } = require('./ytdlpErrors');
 
 const activeDownloads = new Map();
 
 /**
  * Spawns yt-dlp download process with real-time progress parsing
  */
-function startDownload(event, { downloadId, url, savePath, formatPreset }) {
+async function startDownload(event, { downloadId, url, savePath, formatPreset }) {
     const targetDir = savePath || path.join(app.getPath('downloads'), 'YT_Downloads');
     if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
@@ -29,8 +31,10 @@ function startDownload(event, { downloadId, url, savePath, formatPreset }) {
         }
     }
 
+    const cookieArgs = await getYtCookieArgs();
     const args = [
         ...getExtractorArgs(),
+        ...cookieArgs,
         ...formatOption,
         '-c', // Continue resuming partial downloads
         '--ffmpeg-location', FFMPEG_DIR,
@@ -47,6 +51,7 @@ function startDownload(event, { downloadId, url, savePath, formatPreset }) {
         savePath: targetDir,
         formatPreset,
         downloadedFilePath: '',
+        stderrBuffer: '',
         isPaused: false,
         isCancelled: false
     };
@@ -87,7 +92,11 @@ function startDownload(event, { downloadId, url, savePath, formatPreset }) {
     });
 
     child.stderr.on('data', (chunk) => {
-        console.error('yt-dlp stderr:', chunk.toString());
+        const text = chunk.toString();
+        if (taskState.stderrBuffer.length < 16384) {
+            taskState.stderrBuffer += text;
+        }
+        console.error('yt-dlp stderr:', text);
     });
 
     child.on('close', (code) => {
@@ -150,10 +159,13 @@ function startDownload(event, { downloadId, url, savePath, formatPreset }) {
                 saveDir: targetDir
             });
         } else {
+            const classified = classifyYtDlpError(currentTask?.stderrBuffer || `Process exited with code ${code}`);
             event.sender.send('download-progress', {
                 downloadId,
                 status: 'error',
-                error: `Process exited with code ${code}`
+                error: classified.userMessage === 'Stream Unavailable' ? `Process exited with code ${code}` : classified.userMessage,
+                errorDetail: classified.detail,
+                errorCode: classified.code
             });
         }
     });

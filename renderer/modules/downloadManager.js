@@ -309,7 +309,13 @@ function updateCardState(dl) {
     } else if (dl.status === 'error') {
         badge.textContent = 'Failed';
         badge.className = 'dl-card-badge error';
-        if (speedEl) speedEl.textContent = 'Error occurred';
+        if (speedEl) {
+            speedEl.textContent = dl.error || 'Error occurred';
+            speedEl.title = dl.errorDetail || dl.error || 'Error occurred';
+        }
+        if (etaEl) {
+            etaEl.textContent = dl.errorCode === 'MEMBERS_ONLY' ? 'Members-only (Cookies needed)' : (dl.errorCode || 'Failed');
+        }
         if (pauseBtn) pauseBtn.style.display = 'none';
         if (resumeBtn) resumeBtn.style.display = 'none';
         if (cancelBtn) cancelBtn.style.display = 'none';
@@ -323,7 +329,7 @@ function updateCardState(dl) {
 }
 
 function handleDownloadProgress(data) {
-    const { downloadId, status, percent, totalSize, speed, eta, filePath, saveDir } = data;
+    const { downloadId, status, percent, totalSize, speed, eta, filePath, saveDir, error, errorDetail, errorCode } = data;
 
     let dl = state.activeDownloadsMap.get(downloadId);
     if (!dl) {
@@ -345,6 +351,9 @@ function handleDownloadProgress(data) {
     if (eta) dl.eta = eta;
     if (filePath) dl.filePath = filePath;
     if (saveDir) dl.saveDir = saveDir;
+    if (error) dl.error = error;
+    if (errorDetail) dl.errorDetail = errorDetail;
+    if (errorCode) dl.errorCode = errorCode;
 
     const speedEl = document.getElementById(`speed-${downloadId}`);
     const sizeEl = document.getElementById(`size-${downloadId}`);

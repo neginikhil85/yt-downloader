@@ -19,7 +19,9 @@ function onDualIpc(primary, alias, callback) {
 const mediaApi = {
     searchYouTube: (query, page = 1) => ipcRenderer.invoke('search-youtube', query, page),
     getVideoFormats: (url) => ipcRenderer.invoke('get-video-formats', url),
-    getStreamUrl: (url, quality = 'auto') => ipcRenderer.invoke('get-stream-url', url, quality)
+    getStreamUrl: (url, quality = 'auto') => ipcRenderer.invoke('get-stream-url', url, quality),
+    getYouTubeAuth: () => ipcRenderer.invoke('media:get-youtube-auth'),
+    setYouTubeAuth: (source) => ipcRenderer.invoke('media:set-youtube-auth', source)
 };
 
 const downloadsApi = {

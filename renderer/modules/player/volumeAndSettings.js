@@ -157,6 +157,9 @@ async function switchStreamQuality(btn, qualityOpts) {
                 savedTime,
                 wasPlaying
             });
+        } else if (res?.error) {
+            const channelStatus = document.querySelector('#view-player .channel-status');
+            if (channelStatus) channelStatus.textContent = `${res.error} — kept current stream`;
         }
     } catch (err) {
         if (playerLoader) playerLoader.style.display = 'none';

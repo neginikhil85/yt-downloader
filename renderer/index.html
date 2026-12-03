@@ -110,14 +110,15 @@
                 <!-- Global YouTube Search Bar -->
                 <div class="search-container">
                     <div class="search-input-wrapper">
-                        <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <input type="text" id="search-input" placeholder="Search YouTube, playlists, or paste link..." autocomplete="off" />
+                        <button class="search-clear-btn" id="btn-clear-search" style="display: none;" title="Clear search">✕</button>
+                    </div>
+                    <button class="btn-search-submit" id="btn-search-submit" title="Search" aria-label="Search">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
-                        <input type="text" id="search-input" placeholder="Search YouTube or paste video link..." autocomplete="off" />
-                        <button class="search-clear-btn" id="btn-clear-search" style="display: none;">✕</button>
-                    </div>
-                    <button class="btn-search-submit" id="btn-search-submit">Search</button>
+                    </button>
                 </div>
 
                 <div class="topbar-actions">
@@ -134,7 +135,7 @@
 
             <!-- Topic Chips Bar (Explore Mode) -->
             <div class="topic-chips" id="topic-chips" style="display: none;">
-                <button class="chip active" data-topic="all">All Videos</button>
+                <button class="chip active" data-topic="all">All</button>
                 <button class="chip" data-topic="tarak mehta">Taarak Mehta</button>
                 <button class="chip" data-topic="trending songs">Trending Music</button>
                 <button class="chip" data-topic="trailer 2026">Movie Trailers</button>
@@ -146,8 +147,21 @@
             <!-- View 1: Explore & Search Feed -->
             <section class="view-panel" id="view-explore">
                 <div class="feed-header">
-                    <h2 class="feed-title" id="explore-title">Featured Feed</h2>
-                    <span class="feed-subtitle" id="explore-subtitle">Search or select a topic above</span>
+                    <div class="feed-header-left">
+                        <button class="feed-back-btn" id="explore-back-btn" style="display: none;" title="Back to search results">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                            <span>Back</span>
+                        </button>
+                        <div class="feed-title-group">
+                            <h2 class="feed-title" id="explore-title">Featured Feed</h2>
+                            <span class="feed-subtitle" id="explore-subtitle">Search videos or playlists above</span>
+                        </div>
+                    </div>
+                    <div class="feed-filter-pills" id="explore-filter-pills" role="tablist" aria-label="Filter feed results">
+                        <button class="feed-filter-pill active" data-filter="all" type="button">All</button>
+                        <button class="feed-filter-pill" data-filter="video" type="button">Videos</button>
+                        <button class="feed-filter-pill" data-filter="playlist" type="button">Playlists</button>
+                    </div>
                 </div>
 
                 <div class="video-grid" id="video-grid">
@@ -316,6 +330,22 @@
                         <div class="player-loader" id="player-loader" style="display: none;">
                             <div class="spinner"></div>
                             <span>Connecting Live YouTube Stream...</span>
+                        </div>
+
+                        <!-- Player Error / Members-Only Overlay -->
+                        <div class="player-error-overlay" id="player-error-overlay" style="display: none;">
+                            <div class="player-error-card">
+                                <div class="player-error-icon" aria-hidden="true">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                </div>
+                                <h3 class="player-error-title" id="player-error-title">Stream Unavailable</h3>
+                                <p class="player-error-desc" id="player-error-desc">Unable to load this YouTube video.</p>
+                                <div class="player-error-actions">
+                                    <button class="btn-primary player-err-btn" id="btn-player-open-browser" type="button">Open in Research Browser</button>
+                                    <button class="btn-secondary player-err-btn" id="btn-player-cookie-settings" type="button">YouTube Cookies</button>
+                                    <button class="btn-secondary player-err-btn" id="btn-player-retry" type="button">Retry</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1261,6 +1291,22 @@
                         <option value="MP3">Audio Only (MP3)</option>
                     </select>
                 </div>
+
+                <div class="input-group">
+                    <label for="settings-yt-cookies">YouTube Account Cookies (Members-Only Access):</label>
+                    <select id="settings-yt-cookies" class="modal-select">
+                        <option value="none">None (Public Videos Only)</option>
+                        <option value="research-browser">App Research Browser (Signed-in YouTube)</option>
+                        <option value="chrome">Google Chrome</option>
+                        <option value="brave">Brave Browser</option>
+                        <option value="edge">Microsoft Edge</option>
+                        <option value="firefox">Firefox</option>
+                        <option value="safari">Safari</option>
+                    </select>
+                    <span class="input-hint" id="settings-yt-cookies-status" style="display: block; margin-top: 6px; font-size: 11px; color: var(--text-muted);">
+                        Needed only for Members-Only or Age-Restricted playlists using a channel member account.
+                    </span>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn-secondary" id="btn-settings-cancel">Cancel</button>
@@ -1380,6 +1426,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
                     Fetching available resolutions...
                 </div>
+                <div id="feed-dl-picker-error" style="display: none; padding: 12px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; font-size: 12.5px; line-height: 1.45; margin-bottom: 10px;"></div>
                 <div id="feed-dl-picker-options" style="display: none; flex-direction: column; gap: 6px;"></div>
             </div>
             <div class="modal-footer">

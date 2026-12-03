@@ -1,4 +1,5 @@
 import { byId } from '../../core/domUtils.js';
+import { appEvents } from '../../core/eventBus.js';
 import { state } from '../state.js';
 import { switchView } from '../navigation.js';
 
@@ -100,6 +101,47 @@ function resetMediaElements({ iframeEl, videoEl, audioEl, playerControls }) {
     }
 }
 
+function hidePlayerError() {
+    const overlay = byId('player-error-overlay');
+    if (overlay) overlay.style.display = 'none';
+}
+
+function showPlayerError({ title, detail, code, video, onRetry }) {
+    const loader = byId('player-loader');
+    if (loader) loader.style.display = 'none';
+
+    const overlay = byId('player-error-overlay');
+    if (!overlay) return;
+
+    const card = overlay.querySelector('.player-error-card');
+    const titleEl = byId('player-error-title');
+    const descEl = byId('player-error-desc');
+    const btnBrowser = byId('btn-player-open-browser');
+    const btnCookies = byId('btn-player-cookie-settings');
+    const btnRetry = byId('btn-player-retry');
+
+    if (card) card.classList.toggle('members', code === 'MEMBERS_ONLY');
+    if (titleEl) titleEl.textContent = title || 'Stream Unavailable';
+    if (descEl) descEl.textContent = detail || 'Unable to load this YouTube video stream.';
+
+    const showAuthActions = !code || ['MEMBERS_ONLY', 'AGE_RESTRICTED', 'BOT_CHECK', 'PRIVATE_VIDEO', 'GENERIC'].includes(code);
+    if (btnBrowser) {
+        btnBrowser.style.display = showAuthActions ? 'inline-flex' : 'none';
+        btnBrowser.onclick = () => appEvents.emit('browser:open-url', {
+            url: video?.url || 'https://www.youtube.com/signin'
+        });
+    }
+    if (btnCookies) {
+        btnCookies.style.display = showAuthActions ? 'inline-flex' : 'none';
+        btnCookies.onclick = () => appEvents.emit('settings:open', { focusCookies: true });
+    }
+    if (btnRetry) {
+        btnRetry.onclick = () => onRetry?.();
+    }
+
+    overlay.style.display = 'flex';
+}
+
 export async function loadYoutubeStream(video, onResolutionsLoaded) {
     state.currentVideoData = video;
     state.cachedResolutions = [];
@@ -107,6 +149,7 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
     state.selectedAudioTrack = null;
     state.currentQuality = 'auto';
     switchView('player');
+    hidePlayerError();
 
     const iframeEl = byId('cinema-iframe');
     const videoEl = byId('cinema-video');
@@ -118,6 +161,10 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
 
     if (playerTitle) playerTitle.textContent = video.title;
     if (playerChannel) playerChannel.textContent = video.uploader || 'YouTube Video';
+    const channelStatus = document.querySelector('#view-player .channel-status');
+    if (channelStatus) {
+        channelStatus.textContent = video.isMembersOnly ? 'Members-only video' : 'Ready for playback & download';
+    }
 
     resetMediaElements({ iframeEl, videoEl, audioEl, playerControls });
 
@@ -127,14 +174,28 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
         if (loaderSpan) loaderSpan.textContent = 'Connecting YouTube Stream...';
     }
 
+    const retryStream = () => loadYoutubeStream(video, onResolutionsLoaded);
+
     const startPlaying = (streamUrl, audioUrl) => {
         if (!streamUrl || !videoEl) return;
+        hidePlayerError();
         if (playerLoader) playerLoader.style.display = 'none';
         videoEl.style.display = 'block';
         if (playerControls) playerControls.style.display = 'flex';
 
         const hideLoader = () => { if (playerLoader) playerLoader.style.display = 'none'; };
-        videoEl.onerror = (e) => { console.warn('Native video playback notice:', e); hideLoader(); };
+        videoEl.onerror = (e) => {
+            if (!videoEl.getAttribute('src')) return;
+            console.warn('Native video playback notice:', e);
+            hideLoader();
+            showPlayerError({
+                title: 'Playback Error',
+                detail: 'The media stream could not be decoded or expired. Try retrying or opening the video in Research Browser.',
+                code: 'GENERIC',
+                video,
+                onRetry: retryStream
+            });
+        };
         videoEl.onloadeddata = hideLoader;
         videoEl.onplaying = hideLoader;
         videoEl.oncanplay = hideLoader;
@@ -154,6 +215,16 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
         if (audioUrl && audioEl?.src) audioEl.play().catch(() => {});
     };
 
+    const TERMINAL_CODES = new Set([
+        'MEMBERS_ONLY',
+        'AGE_RESTRICTED',
+        'BOT_CHECK',
+        'PRIVATE_VIDEO',
+        'GEO_BLOCKED',
+        'UNAVAILABLE'
+    ]);
+
+    let formatsErr = null;
     try {
         const formatsRes = await window.electronAPI.getVideoFormats(video.url);
         if (formatsRes?.success) {
@@ -162,6 +233,18 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
             }
             if (formatsRes.streamUrl) {
                 startPlaying(formatsRes.streamUrl, formatsRes.audioUrl);
+                return;
+            }
+        } else if (formatsRes?.error) {
+            formatsErr = formatsRes;
+            if (TERMINAL_CODES.has(formatsRes.errorCode)) {
+                showPlayerError({
+                    title: formatsRes.error,
+                    detail: formatsRes.errorDetail,
+                    code: formatsRes.errorCode,
+                    video,
+                    onRetry: retryStream
+                });
                 return;
             }
         }
@@ -173,11 +256,23 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
         const streamRes = await window.electronAPI.getStreamUrl(video.url);
         if (streamRes?.success && streamRes.streamUrl) {
             startPlaying(streamRes.streamUrl, streamRes.audioUrl);
-        } else if (playerLoader) {
-            playerLoader.style.display = 'none';
+        } else {
+            showPlayerError({
+                title: streamRes?.error || formatsErr?.error || 'Stream Unavailable',
+                detail: streamRes?.errorDetail || formatsErr?.errorDetail || 'Unable to extract a playable video stream.',
+                code: streamRes?.errorCode || formatsErr?.errorCode || 'GENERIC',
+                video,
+                onRetry: retryStream
+            });
         }
     } catch (err) {
-        if (playerLoader) playerLoader.style.display = 'none';
+        showPlayerError({
+            title: formatsErr?.error || 'Stream Unavailable',
+            detail: formatsErr?.errorDetail || err?.message || 'Unable to extract a playable video stream.',
+            code: formatsErr?.errorCode || 'GENERIC',
+            video,
+            onRetry: retryStream
+        });
         console.error('Stream resolution notice:', err);
     }
 }
@@ -188,6 +283,7 @@ export function loadLocalMediaFile(file) {
     state.selectedAudioTrack = null;
     state.currentQuality = 'auto';
     switchView('player');
+    hidePlayerError();
 
     const iframeEl = byId('cinema-iframe');
     const videoEl = byId('cinema-video');
@@ -210,6 +306,7 @@ export function loadLocalMediaFile(file) {
 }
 
 export function stopPlayback() {
+    hidePlayerError();
     const iframeEl = byId('cinema-iframe');
     const videoEl = byId('cinema-video');
     const audioEl = byId('cinema-audio');

@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS = {
     name: 'User',
     savePath: '',
     defaultQuality: '1080p',
+    ytCookieSource: 'none',
     onboardingCompleted: false
 };
 

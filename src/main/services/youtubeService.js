@@ -2,94 +2,241 @@ const https = require('https');
 const { execFile } = require('child_process');
 const { YT_DLP_PATH } = require('../config/paths');
 const { getExtractorArgs } = require('../config/ytDlpConfig');
+const { getYtCookieArgs } = require('./youtubeCookies');
+const { classifyYtDlpError } = require('./ytdlpErrors');
 
-// In-memory cache for search pagination continuation tokens: query -> token
+// In-memory cache for search/playlist pagination continuation tokens: key -> token
 const continuationTokenCache = new Map();
+
+function extractPlaylistId(input) {
+    if (!input || typeof input !== 'string') return null;
+    try {
+        const parsed = new URL(input.trim());
+        const host = parsed.hostname.toLowerCase();
+        if (!host.includes('youtube.com') && !host.includes('youtu.be')) return null;
+        const listId = parsed.searchParams.get('list');
+        if (!listId) return null;
+        // Treat explicit /playlist URLs or list-only URLs as playlist browse targets
+        if (parsed.pathname.includes('/playlist') || !parsed.searchParams.get('v')) {
+            return listId;
+        }
+    } catch (_) {}
+    return null;
+}
+
+function getContinuationToken(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (node.continuationItemRenderer) {
+        return node.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token || null;
+    }
+    if (node.continuationItemViewModel) {
+        return node.continuationItemViewModel.continuationCommand?.innertubeCommand?.continuationCommand?.token ||
+            node.continuationItemViewModel.continuationCommand?.continuationCommand?.token ||
+            null;
+    }
+    return null;
+}
+
+function hasMembersOnlyBadge(badges = []) {
+    return (badges || []).some((b) => {
+        const vm = b?.badgeViewModel;
+        const mr = b?.metadataBadgeRenderer;
+        const style = vm?.badgeStyle || mr?.style || '';
+        const text = vm?.badgeText || mr?.label || '';
+        return style === 'BADGE_MEMBERS_ONLY' || style === 'BADGE_STYLE_TYPE_MEMBERS_ONLY' || /members\s*only/i.test(text);
+    });
+}
 
 function parseVideoRenderer(v, index = 0) {
     if (!v || !v.videoId) return null;
     const title = v.title?.runs?.map(r => r.text).join('') || v.title?.simpleText || 'YouTube Video';
     const uploader = v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || v.shortBylineText?.runs?.[0]?.text || 'YouTube Creator';
-    const views = v.viewCountText?.simpleText || v.shortViewCountText?.simpleText || 'N/A';
+    const views = v.viewCountText?.simpleText || v.shortViewCountText?.simpleText || v.videoInfo?.runs?.map(r => r.text).join('') || 'N/A';
     const durationStr = v.lengthText?.simpleText || 'LIVE';
     const thumb = v.thumbnail?.thumbnails?.slice(-1)[0]?.url || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
+    const isMembersOnly = hasMembersOnlyBadge(v.badges);
     return {
+        type: 'video',
         id: v.videoId,
         index,
         title,
         uploader,
         durationStr,
         views,
+        isMembersOnly,
         thumbnail: thumb,
         url: `https://www.youtube.com/watch?v=${v.videoId}`
     };
 }
 
-function parseInnerTubeSections(sections, startIndex = 1) {
+function parsePlaylistRenderer(p, index = 0) {
+    if (!p || !p.playlistId) return null;
+    const title = p.title?.simpleText || p.title?.runs?.map(r => r.text).join('') || 'YouTube Playlist';
+    const uploader = p.shortBylineText?.runs?.[0]?.text || p.longBylineText?.runs?.[0]?.text || 'YouTube Creator';
+    const videoCount = p.videoCountText?.runs?.map(r => r.text).join('') || (p.videoCount ? `${p.videoCount} videos` : 'Playlist');
+    const thumb = p.thumbnails?.[0]?.thumbnails?.slice(-1)[0]?.url ||
+        p.thumbnailRenderer?.playlistVideoThumbnailRenderer?.thumbnail?.thumbnails?.slice(-1)[0]?.url ||
+        '';
+    return {
+        type: 'playlist',
+        id: p.playlistId,
+        index,
+        title,
+        uploader,
+        durationStr: videoCount,
+        videoCountText: videoCount,
+        views: 'Playlist',
+        thumbnail: thumb,
+        url: `https://www.youtube.com/playlist?list=${p.playlistId}`
+    };
+}
+
+function parseLockupViewModel(l, index = 0, fallbackUploader = '') {
+    if (!l || !l.contentId) return null;
+    const contentType = l.contentType || '';
+    const meta = l.metadata?.lockupMetadataViewModel;
+    const title = meta?.title?.content || 'YouTube';
+    const rows = meta?.metadata?.contentMetadataViewModel?.metadataRows || [];
+
+    if (contentType === 'LOCKUP_CONTENT_TYPE_PLAYLIST') {
+        const firstRowParts = rows[0]?.metadataParts?.map(p => p.text?.content).filter(Boolean) || [];
+        const uploader = firstRowParts.find(t => t.toLowerCase() !== 'playlist') || fallbackUploader || 'YouTube Creator';
+        const thumbVm = l.contentImage?.collectionThumbnailViewModel?.primaryThumbnail?.thumbnailViewModel ||
+            l.contentImage?.thumbnailViewModel;
+        const thumb = thumbVm?.image?.sources?.slice(-1)[0]?.url || '';
+        let videoCountText = 'Playlist';
+        for (const overlay of (thumbVm?.overlays || [])) {
+            const badges = overlay?.thumbnailOverlayBadgeViewModel?.thumbnailBadges ||
+                overlay?.thumbnailBottomOverlayViewModel?.badges || [];
+            const txt = badges[0]?.thumbnailBadgeViewModel?.text;
+            if (txt) { videoCountText = txt; break; }
+        }
+        return {
+            type: 'playlist',
+            id: l.contentId,
+            index,
+            title,
+            uploader,
+            durationStr: videoCountText,
+            videoCountText,
+            views: 'Playlist',
+            thumbnail: thumb,
+            url: `https://www.youtube.com/playlist?list=${l.contentId}`
+        };
+    }
+
+    if (contentType === 'LOCKUP_CONTENT_TYPE_VIDEO' || (!contentType && /^[a-zA-Z0-9_-]{11}$/.test(l.contentId))) {
+        const thumbVm = l.contentImage?.thumbnailViewModel;
+        const thumb = thumbVm?.image?.sources?.slice(-1)[0]?.url || `https://i.ytimg.com/vi/${l.contentId}/hqdefault.jpg`;
+        let durationStr = 'LIVE';
+        for (const overlay of (thumbVm?.overlays || [])) {
+            const badges = overlay?.thumbnailBottomOverlayViewModel?.badges ||
+                overlay?.thumbnailOverlayBadgeViewModel?.thumbnailBadges || [];
+            const txt = badges[0]?.thumbnailBadgeViewModel?.text;
+            if (txt) { durationStr = txt; break; }
+        }
+        const row0 = rows[0]?.metadataParts?.map(p => p.text?.content).filter(Boolean) || [];
+        const row1 = rows[1]?.metadataParts?.map(p => p.text?.content).filter(Boolean) || [];
+        const isMembersOnly = rows.some((r) => hasMembersOnlyBadge(r?.badges));
+        const avatarA11y = meta?.image?.decoratedAvatarViewModel?.a11yLabel || '';
+        const avatarUploader = avatarA11y.replace(/^Go to channel\s+/i, '').trim();
+        const resolvedFallbackUploader = fallbackUploader || avatarUploader || 'YouTube Creator';
+
+        // In playlist lockups row0 often contains only views ("9.1M views") or upload age ("4 years ago")
+        const isMetaPart = (t) => /views?|watching/i.test(t) || /^(?:streamed\s+)?\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago$/i.test(t.trim());
+        const looksLikeMetaOnly = row0.length > 0 && row0.every(isMetaPart) && row1.length === 0;
+        const uploader = looksLikeMetaOnly ? resolvedFallbackUploader : (row0[0] || resolvedFallbackUploader);
+        const views = looksLikeMetaOnly
+            ? row0.join(' • ')
+            : (row1[0] || row0[1] || (isMembersOnly ? 'Members only' : 'N/A'));
+
+        return {
+            type: 'video',
+            id: l.contentId,
+            index,
+            title,
+            uploader,
+            durationStr,
+            views,
+            isMembersOnly,
+            thumbnail: thumb,
+            url: `https://www.youtube.com/watch?v=${l.contentId}`
+        };
+    }
+
+    return null;
+}
+
+function parseInnerTubeItemsList(items, startIndex = 1, fallbackUploader = '') {
+    const results = [];
+    let nextContinuationToken = null;
+    let currIdx = startIndex;
+
+    for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+
+        const cont = getContinuationToken(item);
+        if (cont) {
+            nextContinuationToken = cont;
+            continue;
+        }
+
+        if (item.videoRenderer || item.playlistVideoRenderer) {
+            const parsed = parseVideoRenderer(item.videoRenderer || item.playlistVideoRenderer, currIdx++);
+            if (parsed) results.push(parsed);
+        } else if (item.playlistRenderer) {
+            const parsed = parsePlaylistRenderer(item.playlistRenderer, currIdx++);
+            if (parsed) results.push(parsed);
+        } else if (item.lockupViewModel) {
+            const parsed = parseLockupViewModel(item.lockupViewModel, currIdx++, fallbackUploader);
+            if (parsed) results.push(parsed);
+        } else if (item.playlistVideoListRenderer?.contents) {
+            const sub = parseInnerTubeItemsList(item.playlistVideoListRenderer.contents, currIdx, fallbackUploader);
+            results.push(...sub.results);
+            currIdx += sub.results.length;
+            if (sub.nextContinuationToken) nextContinuationToken = sub.nextContinuationToken;
+        } else if (item.shelfRenderer?.content) {
+            const shelfItems = item.shelfRenderer.content.verticalListRenderer?.items ||
+                item.shelfRenderer.content.horizontalListRenderer?.items || [];
+            const sub = parseInnerTubeItemsList(shelfItems, currIdx, fallbackUploader);
+            results.push(...sub.results);
+            currIdx += sub.results.length;
+            if (sub.nextContinuationToken) nextContinuationToken = sub.nextContinuationToken;
+        }
+    }
+
+    return { results, nextContinuationToken };
+}
+
+function parseInnerTubeSections(sections, startIndex = 1, fallbackUploader = '') {
     const results = [];
     let nextContinuationToken = null;
     let currIdx = startIndex;
 
     for (const section of sections) {
-        if (section.continuationItemRenderer) {
-            nextContinuationToken = section.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token || null;
+        const sectionCont = getContinuationToken(section);
+        if (sectionCont) {
+            nextContinuationToken = sectionCont;
             continue;
         }
 
         const items = section.itemSectionRenderer?.contents || [];
-        for (const item of items) {
-            if (item.videoRenderer) {
-                const parsed = parseVideoRenderer(item.videoRenderer, currIdx++);
-                if (parsed) results.push(parsed);
-            } else if (item.shelfRenderer?.content?.verticalListRenderer?.items) {
-                for (const subItem of item.shelfRenderer.content.verticalListRenderer.items) {
-                    if (subItem.videoRenderer) {
-                        const parsed = parseVideoRenderer(subItem.videoRenderer, currIdx++);
-                        if (parsed) results.push(parsed);
-                    }
-                }
-            } else if (item.continuationItemRenderer) {
-                nextContinuationToken = item.continuationItemRenderer.continuationEndpoint?.continuationCommand?.token || null;
-            }
+        const parsed = parseInnerTubeItemsList(items, currIdx, fallbackUploader);
+        results.push(...parsed.results);
+        currIdx += parsed.results.length;
+        if (parsed.nextContinuationToken) {
+            nextContinuationToken = parsed.nextContinuationToken;
         }
     }
     return { results, nextContinuationToken };
 }
 
-function searchInnerTube(query, page = 1, pageSize = 20) {
+function postInnerTube(apiPath, payload, timeoutMs = 8000) {
     return new Promise((resolve, reject) => {
-        const isNextPage = page > 1;
-        const cachedToken = isNextPage ? continuationTokenCache.get(query) : null;
-
-        const payload = isNextPage && cachedToken
-            ? {
-                context: {
-                    client: {
-                        clientName: 'WEB',
-                        clientVersion: '2.20240101.00.00',
-                        hl: 'en',
-                        gl: 'US'
-                    }
-                },
-                continuation: cachedToken
-            }
-            : {
-                context: {
-                    client: {
-                        clientName: 'WEB',
-                        clientVersion: '2.20240101.00.00',
-                        hl: 'en',
-                        gl: 'US'
-                    }
-                },
-                query: query
-            };
-
         const postData = JSON.stringify(payload);
-
         const req = https.request({
             hostname: 'www.youtube.com',
-            path: '/youtubei/v1/search',
+            path: apiPath,
             method: 'POST',
             rejectUnauthorized: false,
             headers: {
@@ -103,33 +250,7 @@ function searchInnerTube(query, page = 1, pageSize = 20) {
             res.on('data', chunk => rawData += chunk);
             res.on('end', () => {
                 try {
-                    const json = JSON.parse(rawData);
-                    let sections = [];
-                    let results = [];
-                    let nextToken = null;
-
-                    if (isNextPage && cachedToken) {
-                        const continuationItems = json.onResponseReceivedCommands?.[0]?.appendContinuationItemsAction?.continuationItems || [];
-                        const parsed = parseInnerTubeSections(continuationItems, (page - 1) * pageSize + 1);
-                        results = parsed.results;
-                        nextToken = parsed.nextContinuationToken;
-                    } else {
-                        sections = json.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
-                        const parsed = parseInnerTubeSections(sections, 1);
-                        results = parsed.results;
-                        nextToken = parsed.nextContinuationToken;
-                    }
-
-                    if (nextToken) {
-                        continuationTokenCache.set(query, nextToken);
-                    }
-
-                    resolve({
-                        success: true,
-                        results,
-                        hasMore: !!nextToken || results.length >= 10,
-                        page
-                    });
+                    resolve(JSON.parse(rawData));
                 } catch (parseErr) {
                     reject(parseErr);
                 }
@@ -137,38 +258,155 @@ function searchInnerTube(query, page = 1, pageSize = 20) {
         });
 
         req.on('error', reject);
-        req.setTimeout(8000, () => {
-            req.destroy(new Error('InnerTube search timeout'));
+        req.setTimeout(timeoutMs, () => {
+            req.destroy(new Error(`InnerTube ${apiPath} timeout`));
         });
         req.write(postData);
         req.end();
     });
 }
 
+async function searchInnerTube(query, page = 1, pageSize = 20) {
+    const isNextPage = page > 1;
+    const cachedToken = isNextPage ? continuationTokenCache.get(query) : null;
+    const client = {
+        clientName: 'WEB',
+        clientVersion: '2.20240101.00.00',
+        hl: 'en',
+        gl: 'US'
+    };
+
+    const payload = isNextPage && cachedToken
+        ? { context: { client }, continuation: cachedToken }
+        : { context: { client }, query };
+
+    const json = await postInnerTube('/youtubei/v1/search', payload);
+    let results = [];
+    let nextToken = null;
+
+    if (isNextPage && cachedToken) {
+        const continuationItems = json.onResponseReceivedCommands?.[0]?.appendContinuationItemsAction?.continuationItems || [];
+        const parsed = parseInnerTubeSections(continuationItems, (page - 1) * pageSize + 1);
+        results = parsed.results;
+        nextToken = parsed.nextContinuationToken;
+    } else {
+        const sections = json.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+        const parsed = parseInnerTubeSections(sections, 1);
+        results = parsed.results;
+        nextToken = parsed.nextContinuationToken;
+    }
+
+    if (nextToken) {
+        continuationTokenCache.set(query, nextToken);
+    }
+
+    return {
+        success: true,
+        results,
+        hasMore: !!nextToken || results.length >= 10,
+        page
+    };
+}
+
+async function browseInnerTubePlaylist(playlistId, page = 1, pageSize = 20) {
+    const cacheKey = `playlist:${playlistId}`;
+    const isNextPage = page > 1;
+    const cachedToken = isNextPage ? continuationTokenCache.get(cacheKey) : null;
+    const client = {
+        clientName: 'WEB',
+        clientVersion: '2.20240101.00.00',
+        hl: 'en',
+        gl: 'US'
+    };
+
+    const payload = isNextPage && cachedToken
+        ? { context: { client }, continuation: cachedToken }
+        : { context: { client }, browseId: `VL${playlistId}` };
+
+    const json = await postInnerTube('/youtubei/v1/browse', payload, 10000);
+    const header = json.header?.playlistHeaderRenderer || {};
+    const pageHeader = json.header?.pageHeaderRenderer?.content?.pageHeaderViewModel;
+    const playlistTitle = header.title?.simpleText ||
+        json.metadata?.playlistMetadataRenderer?.title ||
+        pageHeader?.title?.dynamicTextViewModel?.text?.content ||
+        'YouTube Playlist';
+    const ownerFallback = header.ownerText?.runs?.[0]?.text ||
+        pageHeader?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content ||
+        '';
+
+    let results = [];
+    let nextToken = null;
+
+    if (isNextPage && cachedToken) {
+        const contItems = json.onResponseReceivedActions?.[0]?.appendContinuationItemsAction?.continuationItems ||
+            json.onResponseReceivedCommands?.[0]?.appendContinuationItemsAction?.continuationItems ||
+            [];
+        const parsed = parseInnerTubeItemsList(contItems, (page - 1) * pageSize + 1, ownerFallback);
+        results = parsed.results;
+        nextToken = parsed.nextContinuationToken;
+    } else {
+        const sections = json.contents?.twoColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents || [];
+        const parsed = parseInnerTubeSections(sections, 1, ownerFallback);
+        results = parsed.results;
+        nextToken = parsed.nextContinuationToken;
+    }
+
+    if (nextToken) {
+        continuationTokenCache.set(cacheKey, nextToken);
+    }
+
+    return {
+        success: true,
+        results,
+        hasMore: !!nextToken,
+        page,
+        isPlaylistView: true,
+        playlistId,
+        playlistTitle
+    };
+}
+
 /**
- * Searches YouTube for queries with fast InnerTube API and yt-dlp fallback
+ * Searches YouTube for queries (including playlists) or browses a playlist URL
  */
 async function searchYouTube(query, page = 1, pageSize = 20) {
     if (!query || !query.trim()) return { success: true, results: [], hasMore: false, page };
 
     const trimmed = query.trim();
+    const playlistId = extractPlaylistId(trimmed);
 
-    try {
-        const innerTubeRes = await searchInnerTube(trimmed, page, pageSize);
-        if (innerTubeRes && innerTubeRes.success && innerTubeRes.results && innerTubeRes.results.length > 0) {
-            return innerTubeRes;
+    if (playlistId) {
+        try {
+            const plRes = await browseInnerTubePlaylist(playlistId, page, pageSize);
+            if (plRes && plRes.success && plRes.results && plRes.results.length > 0) {
+                return plRes;
+            }
+        } catch (plErr) {
+            console.warn('InnerTube playlist browse fallback triggered:', plErr.message);
         }
-    } catch (innerTubeErr) {
-        console.warn('InnerTube search fallback triggered:', innerTubeErr.message);
+    } else {
+        try {
+            const innerTubeRes = await searchInnerTube(trimmed, page, pageSize);
+            if (innerTubeRes && innerTubeRes.success && innerTubeRes.results && innerTubeRes.results.length > 0) {
+                return innerTubeRes;
+            }
+        } catch (innerTubeErr) {
+            console.warn('InnerTube search fallback triggered:', innerTubeErr.message);
+        }
     }
 
     // Fallback to yt-dlp if direct InnerTube fails
+    const cookieArgs = await getYtCookieArgs();
     return new Promise((resolve) => {
         const isVideoId = /^[a-zA-Z0-9_-]{11}$/.test(trimmed);
         let searchArg = trimmed;
         let paginationArgs = [];
 
-        if (!trimmed.startsWith('http') && !isVideoId) {
+        if (playlistId) {
+            const startIndex = (page - 1) * pageSize + 1;
+            const endIndex = page * pageSize;
+            paginationArgs = ['--playlist-start', String(startIndex), '--playlist-end', String(endIndex)];
+        } else if (!trimmed.startsWith('http') && !isVideoId) {
             const startIndex = (page - 1) * pageSize + 1;
             const endIndex = page * pageSize;
             searchArg = `ytsearch200:${trimmed}`;
@@ -177,6 +415,7 @@ async function searchYouTube(query, page = 1, pageSize = 20) {
 
         const args = [
             ...getExtractorArgs(),
+            ...cookieArgs,
             '--dump-single-json',
             '--flat-playlist',
             '--skip-download',
@@ -188,7 +427,16 @@ async function searchYouTube(query, page = 1, pageSize = 20) {
         execFile(YT_DLP_PATH, args, { maxBuffer: 1024 * 1024 * 30 }, (error, stdout, stderr) => {
             if (error) {
                 console.error('Search fallback error:', stderr || error.message);
-                return resolve({ success: false, error: error.message, results: [], hasMore: false, page });
+                const classified = classifyYtDlpError(stderr || error.message);
+                return resolve({
+                    success: false,
+                    error: classified.title,
+                    errorDetail: classified.detail,
+                    errorCode: classified.code,
+                    results: [],
+                    hasMore: false,
+                    page
+                });
             }
 
             try {
@@ -218,6 +466,7 @@ async function searchYouTube(query, page = 1, pageSize = 20) {
                         duration: durationSec,
                         durationStr: durStr,
                         views: viewsStr,
+                        isMembersOnly: e.availability === 'subscriber_only',
                         thumbnail: thumb,
                         url: videoUrl
                     };
@@ -419,21 +668,26 @@ function extractAudioTracks(formats = [], videoLang = '', bestAudio = null) {
 /**
  * Dynamically queries YouTube for all supported video resolutions and audio formats with exact file sizes
  */
-function getVideoFormats(url) {
+async function getVideoFormats(url) {
+    const cookieArgs = await getYtCookieArgs();
     return new Promise((resolve) => {
         const args = [
             ...getExtractorArgs(),
+            ...cookieArgs,
             '--no-playlist',
             '-J',
             '--no-warnings',
             url
         ];
 
-        execFile(YT_DLP_PATH, args, { maxBuffer: 15 * 1024 * 1024 }, (err, stdout) => {
+        execFile(YT_DLP_PATH, args, { maxBuffer: 15 * 1024 * 1024 }, (err, stdout, stderr) => {
             if (err) {
+                const classified = classifyYtDlpError(stderr || err.message);
                 return resolve({
                     success: false,
-                    error: err.message,
+                    error: classified.title,
+                    errorDetail: classified.detail,
+                    errorCode: classified.code,
                     resolutions: [
                         { height: 1080, quality: '1080p', label: '1080p Full HD', sizeStr: '' },
                         { height: 720, quality: '720p', label: '720p HD', sizeStr: '' },
@@ -531,7 +785,8 @@ function getVideoFormats(url) {
 /**
  * Resolves direct media stream URL for HTML5 player with dynamic resolution selection
  */
-function getStreamUrl(url, quality = 'auto') {
+async function getStreamUrl(url, quality = 'auto') {
+    const cookieArgs = await getYtCookieArgs();
     return new Promise((resolve) => {
         // DASH adaptive (bestvideo+bestaudio) for 1080p+ support; WebM (VP9) preferred, MP4 fallback, then muxed fallback
         let formatFilter = 'bestvideo[ext=webm]+bestaudio[ext=webm]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/22/18/best';
@@ -543,17 +798,26 @@ function getStreamUrl(url, quality = 'auto') {
 
         const args = [
             ...getExtractorArgs(),
+            ...cookieArgs,
             '--no-playlist',
             '--no-warnings',
             '-g',
             '-f', formatFilter,
             url
         ];
-        execFile(YT_DLP_PATH, args, (error, stdout) => {
+        execFile(YT_DLP_PATH, args, (error, stdout, stderr) => {
             if (error) {
-                const fallbackArgs = [...getExtractorArgs(), '-g', '-f', 'best', url];
-                execFile(YT_DLP_PATH, fallbackArgs, (err2, stdout2) => {
-                    if (err2) return resolve({ success: false, error: err2.message });
+                const fallbackArgs = [...getExtractorArgs(), ...cookieArgs, '-g', '-f', 'best', url];
+                execFile(YT_DLP_PATH, fallbackArgs, (err2, stdout2, stderr2) => {
+                    if (err2) {
+                        const classified = classifyYtDlpError(stderr2 || stderr || err2.message || error.message);
+                        return resolve({
+                            success: false,
+                            error: classified.title,
+                            errorDetail: classified.detail,
+                            errorCode: classified.code
+                        });
+                    }
                     const lines = stdout2.trim().split('\n').filter(Boolean);
                     const streamUrl = lines[0];
                     resolve({ success: true, streamUrl: formatProxiedStreamUrl(streamUrl), audioUrl: null, quality });

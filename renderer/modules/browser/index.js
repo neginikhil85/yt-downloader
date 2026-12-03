@@ -5,6 +5,7 @@
 
 import { PopoverRegistry } from '../../core/popoverRegistry.js';
 import { appEvents } from '../../core/eventBus.js';
+import { switchView } from '../navigation.js';
 import { ThemeStudio } from './themeStudio.js';
 import { TopSitesController } from './topSitesController.js';
 import { AddonsController } from './addonsController.js';
@@ -233,6 +234,13 @@ export function initBrowserManager() {
     appEvents.on('history:purge-tab', ({ tabId, urls }) => {
         if (tabId) historyManager.deleteByTabId(tabId);
         if (urls?.length) historyManager.deleteByUrls(urls);
+    });
+
+    // EventBus listener to open external/members-only URLs inside Research Browser
+    appEvents.on('browser:open-url', ({ url }) => {
+        if (!url) return;
+        switchView('browser');
+        tabController.createTab(url, true);
     });
 
     tabController.createTab('about:home', true);

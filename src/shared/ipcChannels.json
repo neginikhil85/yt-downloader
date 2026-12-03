@@ -2,7 +2,9 @@
     "media": {
         "SEARCH_YOUTUBE": "search-youtube",
         "GET_VIDEO_FORMATS": "get-video-formats",
-        "GET_STREAM_URL": "get-stream-url"
+        "GET_STREAM_URL": "get-stream-url",
+        "GET_YOUTUBE_AUTH": "media:get-youtube-auth",
+        "SET_YOUTUBE_AUTH": "media:set-youtube-auth"
     },
     "downloads": {
         "START": "start-download",
