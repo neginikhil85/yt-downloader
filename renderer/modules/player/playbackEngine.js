@@ -4,11 +4,12 @@ import { state } from '../state.js';
 import { switchView } from '../navigation.js';
 import { hidePlayerError, showPlayerError } from './watch/playerErrorOverlay.js';
 import { updateWatchSidebar, getNextQueueItem } from './watch/watchSidebar.js';
+import { syncWatchActionPills, setWatchDownloadResolutions } from './watch/downloadPopover.js';
+import { updateWatchDetailsAndStrip, refreshVideoMetadataChips } from './watch/watchDetailsAndStrip.js';
 import {
     nextStreamSeq,
     isCurrentStreamSeq,
     resetMediaElements,
-    toggleLocalActionBar,
     loadLocalMediaFile
 } from './watch/playbackHelpers.js';
 
@@ -123,8 +124,15 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
 
     switchView('player', { navHighlight: video?.watchContext ? 'explore' : undefined });
     hidePlayerError();
-    toggleLocalActionBar(null);
+    syncWatchActionPills(video, false);
+    setWatchDownloadResolutions([]);
     updateWatchSidebar({
+        video,
+        watchContext: video?.watchContext,
+        isLocal: false,
+        onSelectVideo: (nextItem) => loadYoutubeStream(nextItem, onResolutionsLoaded)
+    });
+    updateWatchDetailsAndStrip({
         video,
         watchContext: video?.watchContext,
         isLocal: false,
@@ -168,7 +176,10 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
                 onRetry: retryStream
             });
         };
-        videoEl.onloadeddata = hideLoader;
+        videoEl.onloadeddata = () => {
+            hideLoader();
+            refreshVideoMetadataChips(videoEl);
+        };
         videoEl.onplaying = hideLoader;
         videoEl.oncanplay = hideLoader;
 

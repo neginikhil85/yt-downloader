@@ -1,6 +1,7 @@
 import { byId, qsa } from '../../core/domUtils.js';
-import { appEvents } from '../../core/eventBus.js';
 import { state } from '../state.js';
+import { setWatchDownloadResolutions } from './watch/downloadPopover.js';
+import { refreshVideoMetadataChips } from './watch/watchDetailsAndStrip.js';
 
 function findMatchingResolution(resolutions = [], quality = 'auto') {
     if (!Array.isArray(resolutions) || resolutions.length === 0) return null;
@@ -269,7 +270,6 @@ export function renderDynamicResolutions(resolutions = [], audioTracks = []) {
     const qualityList = byId('yt-quality-list');
     const audioList = byId('yt-audio-list');
     const tabBtnAudio = byId('tab-btn-audio');
-    const dlPresetsContainer = byId('player-dl-presets');
 
     if (qualityList && resolutions.length > 0) {
         const videoRes = resolutions.filter((r) => r.height > 0);
@@ -321,31 +321,6 @@ export function renderDynamicResolutions(resolutions = [], audioTracks = []) {
         }
     }
 
-    if (dlPresetsContainer && resolutions.length > 0) {
-        dlPresetsContainer.innerHTML = '';
-        resolutions.forEach((r, idx) => {
-            const btn = document.createElement('button');
-            const isTop = idx === 0 && r.height > 0;
-            btn.className = `btn-dl-preset ${isTop ? 'primary' : ''} ${r.height === 0 ? 'audio' : ''}`;
-            btn.setAttribute('data-format', r.quality);
-
-            const sizeLabel = r.sizeStr ? ` • ${r.sizeStr}` : '';
-            if (isTop) {
-                btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> ${r.label}${sizeLabel}`;
-            } else {
-                btn.textContent = `${r.label}${sizeLabel}`;
-            }
-
-            btn.addEventListener('click', () => {
-                if (!state.currentVideoData) return;
-                appEvents.emit('download:start', {
-                    url: state.currentVideoData.url,
-                    title: state.currentVideoData.title,
-                    formatPreset: r.quality
-                });
-            });
-
-            dlPresetsContainer.appendChild(btn);
-        });
-    }
+    setWatchDownloadResolutions(resolutions);
+    refreshVideoMetadataChips();
 }

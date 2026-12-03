@@ -3,6 +3,8 @@ import { state } from '../../state.js';
 import { switchView } from '../../navigation.js';
 import { hidePlayerError } from './playerErrorOverlay.js';
 import { updateWatchSidebar } from './watchSidebar.js';
+import { syncWatchActionPills } from './downloadPopover.js';
+import { updateWatchDetailsAndStrip, refreshVideoMetadataChips } from './watchDetailsAndStrip.js';
 
 let activeStreamSeq = 0;
 
@@ -38,24 +40,6 @@ export function resetMediaElements({ iframeEl, videoEl, audioEl, playerControls 
     }
 }
 
-export function toggleLocalActionBar(localFile) {
-    const dlPresets = byId('player-dl-presets');
-    const localActions = byId('player-local-actions');
-    const btnFinder = byId('btn-player-reveal-finder');
-
-    if (localFile) {
-        if (dlPresets) dlPresets.style.display = 'none';
-        if (localActions) localActions.style.display = 'flex';
-        if (btnFinder) {
-            btnFinder.textContent = navigator.userAgent.includes('Mac') ? 'Reveal in Finder' : 'Show in Folder';
-            btnFinder.onclick = () => window.electronAPI.openInFinder(localFile.fullPath);
-        }
-    } else {
-        if (dlPresets) dlPresets.style.display = 'flex';
-        if (localActions) localActions.style.display = 'none';
-    }
-}
-
 export function loadLocalMediaFile(file) {
     nextStreamSeq();
     state.currentVideoData = file;
@@ -67,8 +51,14 @@ export function loadLocalMediaFile(file) {
     const sourceView = file?.watchContext?.sourceView || 'library';
     switchView('player', { navHighlight: sourceView });
     hidePlayerError();
-    toggleLocalActionBar(file);
+    syncWatchActionPills(file, true);
     updateWatchSidebar({
+        video: file,
+        watchContext: file?.watchContext,
+        isLocal: true,
+        onSelectVideo: (nextFile) => loadLocalMediaFile(nextFile)
+    });
+    updateWatchDetailsAndStrip({
         video: file,
         watchContext: file?.watchContext,
         isLocal: true,
@@ -100,6 +90,7 @@ export function loadLocalMediaFile(file) {
         videoEl.onerror = null;
         videoEl.style.display = 'block';
         if (playerControls) playerControls.style.display = 'flex';
+        videoEl.addEventListener('loadedmetadata', () => refreshVideoMetadataChips(videoEl), { once: true });
         videoEl.src = `media://${file.fullPath}`;
         videoEl.play().catch((err) => console.error('Local video play notice:', err));
     }
