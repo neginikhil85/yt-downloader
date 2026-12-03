@@ -6,17 +6,32 @@
     --bg-surface-active: rgba(255, 255, 255, 0.12);
     --bg-card: rgba(22, 23, 26, 0.7);
     --bg-card-hover: rgba(28, 30, 34, 0.85);
+    --bg-elevated: rgba(20, 21, 25, 0.96);
+    --bg-popover: rgba(22, 23, 28, 0.96);
+    --surface-card: rgba(255, 255, 255, 0.035);
+    --surface-card-hover: rgba(255, 255, 255, 0.065);
 
     --brand-red: #ff0000;
     --brand-red-hover: #e60000;
     --brand-red-subtle: rgba(255, 0, 0, 0.12);
+
+    --cta-light-bg: #f1f1f1;
+    --cta-light-hover: #ffffff;
+    --cta-light-text: #0f0f11;
 
     --text-primary: #f4f4f5;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
 
     --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-glass: rgba(255, 255, 255, 0.11);
     --border-highlight: rgba(255, 255, 255, 0.12);
+    --pill-bg: rgba(255, 255, 255, 0.08);
+    --pill-bg-hover: rgba(255, 255, 255, 0.14);
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    --font-display: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, monospace;
 
     --radius-sm: 6px;
     --radius-md: 10px;
@@ -31,8 +46,9 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 body {

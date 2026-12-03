@@ -1,0 +1,398 @@
+/* ==========================================================================
+   YT Studio Pro — Clean Direct Share Studio Workspace (Calm 2-Column Layout)
+   ========================================================================== */
+
+#view-share .ds-topbar {
+    height: auto;
+    min-height: 66px;
+    padding: 18px 28px 14px;
+    background: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#view-share .ds-header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#view-share .ds-title {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+#view-share .ds-header-subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+#view-share .ds-main-content {
+    max-width: 1180px;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    padding: 24px 28px 32px;
+    display: block;
+}
+
+.ds-workspace-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+}
+
+.ds-left-col,
+.ds-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* Override stacked idle card into crisp Send + Receive separation */
+#view-share #ds-idle-card {
+    background: transparent;
+    border: none;
+    padding: 0;
+    gap: 16px;
+}
+
+#view-share .ds-drop-zone {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1.5px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 36px 24px;
+    min-height: 250px;
+    gap: 14px;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+#view-share .ds-drop-zone:hover,
+#view-share .ds-drop-zone.drag-over {
+    border-color: rgba(255, 255, 255, 0.34);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+#view-share .ds-drop-icon-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#view-share .ds-drop-text h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 4px;
+}
+
+#view-share .ds-drop-text p {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Studio-Consistent Buttons (No Generic Blue) */
+#view-share .ds-btn-primary {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: var(--radius-full);
+    background: var(--cta-light-bg);
+    color: var(--cta-light-text);
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+#view-share .ds-btn-primary:hover {
+    background: var(--cta-light-hover);
+    transform: translateY(-1px);
+}
+
+#view-share .ds-btn-connect {
+    background: var(--pill-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-glass);
+}
+
+#view-share .ds-btn-connect:hover {
+    background: var(--brand-red);
+    border-color: var(--brand-red);
+    color: #ffffff;
+}
+
+/* Receive via PIN Card */
+.ds-receive-box {
+    background: var(--surface-card);
+    border: 1px solid var(--border-glass);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ds-receive-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+#view-share .ds-pin-input-row {
+    display: flex;
+    gap: 10px;
+}
+
+#view-share .ds-pin-quick-input {
+    flex: 1;
+    height: 38px;
+    border-radius: var(--radius-full);
+    padding: 0 16px;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-glass);
+    color: var(--text-primary);
+    letter-spacing: 0.06em;
+    text-align: left;
+}
+
+#view-share .ds-pin-quick-input::placeholder {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+    color: var(--text-muted);
+}
+
+#view-share .ds-pin-quick-input:focus {
+    border-color: rgba(255, 255, 255, 0.32);
+    outline: none;
+}
+
+/* Right Column: Clean Nearby Devices Panel */
+.ds-nearby-panel {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 360px;
+}
+
+#view-share .ds-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.ds-nearby-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+#view-share .ds-counter-badge {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+}
+
+.ds-peers-list-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+
+.ds-peer-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px 16px;
+    gap: 8px;
+}
+
+.ds-peer-empty-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.ds-peer-empty h5 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.ds-peer-empty p {
+    margin: 0;
+    max-width: 280px;
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--text-muted);
+}
+
+.ds-peer-list-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: inherit;
+    text-align: left;
+    cursor: default;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ds-peer-list-item.has-file {
+    cursor: pointer;
+}
+
+.ds-peer-list-item.has-file:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.ds-peer-row-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ds-peer-row-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ds-peer-row-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ds-peer-row-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ds-peer-status-tag {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.ds-peer-action-pill {
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--brand-red);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+/* Mobile Browser Portal Footer Row */
+.ds-mobile-portal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ds-mobile-portal-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ds-mobile-portal-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ds-mobile-portal-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.ds-mobile-portal-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+    .ds-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ds-nearby-panel {
+        min-height: 240px;
+    }
+}

@@ -7,11 +7,170 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+function buildPortalCss() {
+    return `
+        :root {
+            --bg-base: #0c0d0e;
+            --surface-card: rgba(255, 255, 255, 0.035);
+            --surface-hover: rgba(255, 255, 255, 0.065);
+            --border-glass: rgba(255, 255, 255, 0.11);
+            --pill-bg: rgba(255, 255, 255, 0.08);
+            --pill-hover: rgba(255, 255, 255, 0.15);
+            --cta-bg: #f1f1f1;
+            --cta-hover: #ffffff;
+            --cta-text: #0f0f11;
+            --brand-red: #ff0000;
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, monospace;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; font-family: var(--font-sans); }
+        body {
+            background: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 20px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .ds-app-wrap { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 20px; }
+        .ds-topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+            padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .ds-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+        .ds-subtitle { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+        .ds-device-pill {
+            font-size: 12px; font-weight: 500; color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass);
+            padding: 6px 12px; border-radius: 9999px;
+        }
+        .ds-workspace { display: flex; flex-direction: column; gap: 16px; }
+        .ds-card {
+            background: var(--surface-card); border: 1px solid var(--border-glass);
+            border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+        }
+        .ds-file-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+        .ds-file-meta-row { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+        .ds-file-icon {
+            width: 42px; height: 42px; border-radius: 11px; background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: center;
+            color: var(--text-primary); flex-shrink: 0;
+        }
+        .ds-file-meta-text { min-width: 0; flex: 1; }
+        .ds-file-meta-name {
+            font-size: 14.5px; font-weight: 600; color: var(--text-primary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .ds-file-meta-size { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .ds-btn-primary {
+            height: 40px; padding: 0 20px; border-radius: 9999px; border: none;
+            background: var(--cta-bg); color: var(--cta-text); text-decoration: none;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+        .ds-btn-primary:hover { background: var(--cta-hover); transform: translateY(-1px); }
+        .ds-btn-primary:active { transform: scale(0.98); }
+        .ds-btn-pill {
+            height: 38px; padding: 0 18px; border-radius: 9999px;
+            background: var(--pill-bg); border: 1px solid var(--border-glass); color: var(--text-primary);
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .ds-btn-pill:hover { background: var(--pill-hover); border-color: rgba(255, 255, 255, 0.22); }
+        .ds-drop-zone {
+            background: rgba(255, 255, 255, 0.02); border: 1.5px dashed rgba(255, 255, 255, 0.14);
+            border-radius: 14px; padding: 30px 20px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center; gap: 10px; cursor: pointer;
+            transition: border-color 0.18s ease, background-color 0.18s ease;
+        }
+        .ds-drop-zone:hover, .ds-drop-zone.drag-over {
+            border-color: rgba(255, 255, 255, 0.34); background: rgba(255, 255, 255, 0.05);
+        }
+        .ds-drop-icon-wrap {
+            width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: center;
+            color: var(--text-primary); margin-bottom: 2px;
+        }
+        .ds-drop-text h3 { font-size: 15.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+        .ds-drop-text p { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+        .ds-pin-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+        .ds-pin-input-row { display: flex; gap: 10px; width: 100%; }
+        .ds-pin-quick-input {
+            flex: 1; height: 40px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass);
+            border-radius: 9999px; padding: 0 16px; font-size: 13.5px; font-variant-numeric: tabular-nums;
+            color: var(--text-primary); letter-spacing: 0.06em; outline: none; transition: border-color 0.15s ease;
+        }
+        .ds-pin-quick-input::placeholder { letter-spacing: normal; color: var(--text-muted); }
+        .ds-pin-quick-input:focus { border-color: rgba(255, 255, 255, 0.34); }
+        .ds-btn-receive:hover { background: var(--brand-red); border-color: var(--brand-red); color: #ffffff; }
+        .ds-progress-box {
+            display: none; flex-direction: column; gap: 8px; padding: 14px;
+            background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 12px;
+        }
+        .ds-progress-track { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.09); border-radius: 6px; overflow: hidden; }
+        .ds-progress-fill {
+            width: 0%; height: 100%; background: linear-gradient(90deg, var(--brand-red), #ff4d4d);
+            transition: width 0.15s ease-out;
+        }
+        .ds-progress-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
+        .ds-success-banner {
+            display: none; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.28);
+            color: #4ade80; font-size: 12.5px; font-weight: 500; padding: 11px 14px; border-radius: 10px; text-align: center;
+        }
+        @media (max-width: 600px) {
+            body { padding: 16px 14px 36px; }
+            .ds-file-row { flex-direction: column; align-items: stretch; }
+            .ds-btn-primary { width: 100%; }
+            .ds-pin-input-row { flex-direction: column; gap: 10px; }
+            .ds-pin-quick-input {
+                flex: none;
+                width: 100%;
+                height: 44px;
+                min-height: 44px;
+                font-size: 16px;
+            }
+            .ds-btn-receive { width: 100%; height: 42px; }
+        }
+    `;
+}
+
+function buildActiveFileSection({ fileName, fileSize, deviceName, code }) {
+    const label = fileSize ? `Download File (${escapeHtml(fileSize)})` : 'Download File';
+    return `
+        <section class="ds-card">
+            <div class="ds-file-row">
+                <div class="ds-file-meta-row">
+                    <div class="ds-file-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
+                    </div>
+                    <div class="ds-file-meta-text">
+                        <div class="ds-file-meta-name">${escapeHtml(fileName)}</div>
+                        <div class="ds-file-meta-size">${escapeHtml(fileSize)}${fileSize ? ' • ' : ''}Ready from ${escapeHtml(deviceName)}</div>
+                    </div>
+                </div>
+                <a href="/api/p2p/download?code=${encodeURIComponent(code)}" class="ds-btn-primary" download="${escapeHtml(fileName)}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                    <span>${label}</span>
+                </a>
+            </div>
+        </section>
+    `;
+}
+
 function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
     const hasFile = !!(activeSend && activeSend.file);
     const fileName = hasFile ? (activeSend.file.name || 'File') : '';
     const fileSize = hasFile ? (activeSend.file.formattedSize || '') : '';
     const code = activeSend ? activeSend.code : pin;
+
+    const uploadBtnClass = hasFile ? 'ds-btn-pill' : 'ds-btn-primary';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -19,196 +178,86 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Direct Share</title>
-    <style>
-        :root {
-            --bg-base: #0a0b0e;
-            --card-bg: rgba(255, 255, 255, 0.03);
-            --border-subtle: rgba(255, 255, 255, 0.08);
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --accent: #38bdf8;
-            --text-primary: #ffffff;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-        }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg-base);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 16px 14px 40px 14px;
-        }
-        .ds-app-wrap { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
-        .ds-topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 4px 4px; }
-        .ds-topbar-left { display: flex; align-items: center; gap: 10px; }
-        .ds-title { font-size: 16px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
-        .ds-subtitle-badge {
-            font-size: 10px; font-weight: 600; background: rgba(59, 130, 246, 0.12); color: #60a5fa;
-            border: 1px solid rgba(59, 130, 246, 0.25); padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px;
-        }
-        .ds-connected-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); }
-        .ds-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; }
-        .ds-card {
-            background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 14px;
-            padding: 18px 16px; display: flex; flex-direction: column; gap: 14px;
-        }
-        .ds-drop-zone {
-            background: rgba(255, 255, 255, 0.02); border: 1.5px dashed rgba(255, 255, 255, 0.14);
-            border-radius: 12px; padding: 24px 16px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; text-align: center; cursor: pointer;
-        }
-        .ds-drop-zone:active { border-color: rgba(59, 130, 246, 0.6); background: rgba(59, 130, 246, 0.04); }
-        .ds-drop-icon-wrap {
-            width: 42px; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: center;
-            color: var(--accent); margin-bottom: 10px;
-        }
-        .ds-drop-text h3 { font-size: 14.5px; font-weight: 600; color: #ffffff; margin-bottom: 3px; }
-        .ds-drop-text p { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 14px; }
-        .ds-btn-primary {
-            background: var(--primary); color: #ffffff; border: none; padding: 9px 18px; border-radius: 8px;
-            font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
-            gap: 6px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-        }
-        .ds-btn-primary:active { transform: scale(0.98); }
-        .ds-file-download-box {
-            background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-subtle);
-            border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
-        }
-        .ds-file-meta-row { display: flex; align-items: center; gap: 12px; }
-        .ds-file-icon {
-            width: 38px; height: 38px; border-radius: 10px; background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.25); display: flex; align-items: center; justify-content: center;
-            color: var(--accent); flex-shrink: 0;
-        }
-        .ds-file-meta-text { flex: 1; min-width: 0; }
-        .ds-file-meta-name { font-size: 13.5px; font-weight: 600; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ds-file-meta-size { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
-        .ds-btn-download-full {
-            background: var(--primary); color: #ffffff; text-decoration: none; display: flex; align-items: center;
-            justify-content: center; gap: 6px; padding: 11px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none;
-        }
-        .ds-divider-row { display: flex; align-items: center; gap: 10px; margin: 2px 0; }
-        .ds-divider-line { flex: 1; height: 1px; background: var(--border-subtle); }
-        .ds-divider-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px; color: var(--text-muted); }
-        .ds-pin-entry-wrap { display: flex; flex-direction: column; gap: 6px; }
-        .ds-pin-input-row { display: flex; gap: 8px; width: 100%; }
-        .ds-pin-quick-input {
-            flex: 1; background: #0f1013; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
-            padding: 9px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 600;
-            color: #ffffff; letter-spacing: 2px; outline: none;
-        }
-        .ds-pin-quick-input:focus { border-color: var(--primary); }
-        .ds-btn-connect { white-space: nowrap; padding: 0 16px; height: 38px; }
-        .ds-progress-box {
-            display: none; flex-direction: column; gap: 8px; padding: 14px;
-            background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-subtle); border-radius: 10px;
-        }
-        .ds-progress-track { width: 100%; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 7px; overflow: hidden; }
-        .ds-progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6, #38bdf8); transition: width 0.15s; }
-        .ds-progress-labels { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-secondary); }
-        .ds-success-banner {
-            display: none; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
-            color: #34d399; font-size: 12px; font-weight: 500; padding: 10px 14px; border-radius: 8px; text-align: center;
-        }
-    </style>
+    <style>${buildPortalCss()}</style>
 </head>
 <body>
     <div class="ds-app-wrap">
         <header class="ds-topbar">
-            <div class="ds-topbar-left">
-                <h2 class="ds-title">Direct Share</h2>
-                <span class="ds-subtitle-badge">Peer-to-Peer LAN</span>
+            <div>
+                <h1 class="ds-title">Direct Share</h1>
+                <p class="ds-subtitle">Send or receive files over local Wi-Fi</p>
             </div>
-            <div class="ds-connected-badge">
-                <span class="ds-live-dot"></span>
-                <span>${escapeHtml(deviceName)}</span>
-            </div>
+            <div class="ds-device-pill">${escapeHtml(deviceName)}</div>
         </header>
 
-        <main class="ds-card">
-            ${hasFile ? `
-                <div class="ds-file-download-box">
-                    <div class="ds-file-meta-row">
-                        <div class="ds-file-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
-                        </div>
-                        <div class="ds-file-meta-text">
-                            <div class="ds-file-meta-name">${escapeHtml(fileName)}</div>
-                            <div class="ds-file-meta-size">${escapeHtml(fileSize)} • Ready from ${escapeHtml(deviceName)}</div>
-                        </div>
+        <main class="ds-workspace">
+            ${hasFile ? buildActiveFileSection({ fileName, fileSize, deviceName, code }) : ''}
+
+            <section class="ds-card">
+                <div class="ds-drop-zone" id="mobile-dropzone" onclick="document.getElementById('mobile-file-input').click();">
+                    <div class="ds-drop-icon-wrap" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                     </div>
-                    <a href="/api/p2p/download?code=${encodeURIComponent(code)}" class="ds-btn-download-full" download="${escapeHtml(fileName)}">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
-                        <span>Download to Phone (${escapeHtml(fileSize)})</span>
-                    </a>
+                    <div class="ds-drop-text">
+                        <h3>Send Photos or Files to ${escapeHtml(deviceName)}</h3>
+                        <p>Choose media or drag and drop files directly over Wi-Fi</p>
+                    </div>
+                    <button type="button" class="${uploadBtnClass}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Choose File</span>
+                    </button>
+                    <input type="file" id="mobile-file-input" style="display: none;" onchange="handleMobileUpload(event)" />
                 </div>
-                <div class="ds-divider-row">
-                    <span class="ds-divider-line"></span>
-                    <span class="ds-divider-label">OR SEND FILES TO COMPUTER</span>
-                    <span class="ds-divider-line"></span>
-                </div>
-            ` : ''}
 
-            <div class="ds-drop-zone" id="mobile-dropzone" onclick="document.getElementById('mobile-file-input').click();">
-                <div class="ds-drop-icon-wrap">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <div class="ds-progress-box" id="upload-progress-wrap">
+                    <div class="ds-progress-labels">
+                        <span id="upload-filename">Uploading...</span>
+                        <span id="upload-percent">0%</span>
+                    </div>
+                    <div class="ds-progress-track">
+                        <div class="ds-progress-fill" id="upload-progress-bar"></div>
+                    </div>
                 </div>
-                <div class="ds-drop-text">
-                    <h3>Send Photos & Files</h3>
-                    <p>Direct peer-to-peer Wi-Fi transfer with zero cloud limits</p>
-                </div>
-                <button type="button" class="ds-btn-primary">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                    <span>Choose Photos or Files</span>
-                </button>
-                <input type="file" id="mobile-file-input" style="display: none;" onchange="handleMobileUpload(event)" />
-            </div>
 
-            <div class="ds-progress-box" id="upload-progress-wrap">
-                <div class="ds-progress-labels">
-                    <span id="upload-filename">Uploading...</span>
-                    <span id="upload-percent">0%</span>
-                </div>
-                <div class="ds-progress-track">
-                    <div class="ds-progress-fill" id="upload-progress-bar"></div>
-                </div>
-            </div>
+                <div class="ds-success-banner" id="upload-success-box">✓ File received and saved to computer</div>
+            </section>
 
-            <div class="ds-success-banner" id="upload-success-box">✓ File received and saved to Computer!</div>
-
-            <div class="ds-divider-row">
-                <span class="ds-divider-line"></span>
-                <span class="ds-divider-label">OR RECEIVE VIA PIN</span>
-                <span class="ds-divider-line"></span>
-            </div>
-
-            <div class="ds-pin-entry-wrap">
+            <section class="ds-card">
+                <label class="ds-pin-label" for="mobile-pin-input">Receive with 6-Digit PIN</label>
                 <div class="ds-pin-input-row">
                     <input type="text" class="ds-pin-quick-input" id="mobile-pin-input" placeholder="Enter 6-digit PIN..." maxlength="6" autocomplete="off" />
-                    <button class="ds-btn-primary ds-btn-connect" onclick="handlePinDownload()"><span>Download</span></button>
+                    <button type="button" class="ds-btn-pill ds-btn-receive" onclick="handlePinDownload()">Receive File</button>
                 </div>
-            </div>
+            </section>
         </main>
     </div>
 
     <script>
+        const dropzoneEl = document.getElementById('mobile-dropzone');
+        if (dropzoneEl) {
+            dropzoneEl.addEventListener('dragover', (e) => { e.preventDefault(); dropzoneEl.classList.add('drag-over'); });
+            dropzoneEl.addEventListener('dragleave', () => dropzoneEl.classList.remove('drag-over'));
+            dropzoneEl.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzoneEl.classList.remove('drag-over');
+                if (e.dataTransfer?.files?.length) uploadSelectedFile(e.dataTransfer.files[0]);
+            });
+        }
+
         function handleMobileUpload(event) {
             const files = event.target.files;
             if (!files || files.length === 0) return;
-            const file = files[0];
-            const dropzone = document.getElementById('mobile-dropzone');
+            uploadSelectedFile(files[0], () => { event.target.value = ''; });
+        }
+
+        function uploadSelectedFile(file, onReset) {
             const progressWrap = document.getElementById('upload-progress-wrap');
             const progressBar = document.getElementById('upload-progress-bar');
             const filenameEl = document.getElementById('upload-filename');
             const percentEl = document.getElementById('upload-percent');
             const successBox = document.getElementById('upload-success-box');
 
-            dropzone.style.display = 'none';
+            dropzoneEl.style.display = 'none';
             successBox.style.display = 'none';
             progressWrap.style.display = 'flex';
             filenameEl.textContent = file.name;
@@ -229,15 +278,15 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
                 progressWrap.style.display = 'none';
                 if (xhr.status === 200) {
                     successBox.style.display = 'block';
-                    setTimeout(() => { dropzone.style.display = 'flex'; event.target.value = ''; }, 4000);
+                    setTimeout(() => { dropzoneEl.style.display = 'flex'; if (onReset) onReset(); }, 4000);
                 } else {
                     alert('Upload failed: ' + xhr.responseText);
-                    dropzone.style.display = 'flex';
+                    dropzoneEl.style.display = 'flex';
                 }
             };
             xhr.onerror = () => {
                 progressWrap.style.display = 'none';
-                dropzone.style.display = 'flex';
+                dropzoneEl.style.display = 'flex';
                 alert('Connection error while sending file');
             };
             xhr.send(file);
@@ -253,12 +302,16 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
             window.location.href = '/api/p2p/download?code=' + encodeURIComponent(pin);
         }
 
+        document.getElementById('mobile-pin-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handlePinDownload();
+        });
+
         setInterval(async () => {
             try {
                 const res = await fetch('/api/p2p/info');
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.activeSend && !document.querySelector('.ds-file-download-box')) location.reload();
+                    if (data.activeSend && !document.querySelector('.ds-file-meta-row')) location.reload();
                 }
             } catch (e) {}
         }, 3000);
