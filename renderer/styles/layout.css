@@ -409,8 +409,9 @@ body.platform-win32 .browser-tabs-header {
     display: flex !important;
     flex-direction: column;
     height: calc(100vh - 64px);
-    overflow: hidden !important;
-    padding: 12px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 24px 28px;
 }
 
 .view-panel::-webkit-scrollbar {

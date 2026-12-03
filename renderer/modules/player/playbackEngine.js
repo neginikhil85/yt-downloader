@@ -1,7 +1,18 @@
 import { byId } from '../../core/domUtils.js';
-import { appEvents } from '../../core/eventBus.js';
+import { buildChannelAvatarMeta } from '../utils.js';
 import { state } from '../state.js';
 import { switchView } from '../navigation.js';
+import { hidePlayerError, showPlayerError } from './watch/playerErrorOverlay.js';
+import { updateWatchSidebar, getNextQueueItem } from './watch/watchSidebar.js';
+import {
+    nextStreamSeq,
+    isCurrentStreamSeq,
+    resetMediaElements,
+    toggleLocalActionBar,
+    loadLocalMediaFile
+} from './watch/playbackHelpers.js';
+
+export { loadLocalMediaFile };
 
 export function bindPlaybackSync({ videoEl, audioEl, onPlayStateChanged }) {
     const iconPlay = byId('icon-play');
@@ -67,6 +78,12 @@ export function bindPlaybackSync({ videoEl, audioEl, onPlayStateChanged }) {
         if (iconPause) iconPause.style.display = 'none';
         if (audioEl?.src) audioEl.pause();
         onPlayStateChanged?.(false);
+
+        const nextQueued = state.currentVideoData ? getNextQueueItem(state.currentVideoData) : null;
+        if (nextQueued) {
+            if (nextQueued.fullPath) loadLocalMediaFile(nextQueued);
+            else if (!nextQueued.isMembersOnly) loadYoutubeStream(nextQueued, state.onResolutionsLoadedCb);
+        }
     });
 
     btnPlayPause?.addEventListener('click', (e) => {
@@ -77,95 +94,50 @@ export function bindPlaybackSync({ videoEl, audioEl, onPlayStateChanged }) {
     return { togglePlayPause };
 }
 
-function resetMediaElements({ iframeEl, videoEl, audioEl, playerControls }) {
-    if (iframeEl) {
-        iframeEl.src = '';
-        iframeEl.style.display = 'none';
+function updatePlayerChannelInfo(video) {
+    const playerTitle = byId('player-title');
+    const playerChannel = byId('player-channel');
+    const avatarEl = byId('player-channel-avatar');
+    const channelStatus = document.querySelector('#view-player .channel-status');
+
+    if (playerTitle) playerTitle.textContent = video.title;
+    if (playerChannel) playerChannel.textContent = video.uploader || 'YouTube Video';
+    if (avatarEl) {
+        const avatar = buildChannelAvatarMeta(video.uploader);
+        avatarEl.textContent = avatar.initial;
+        avatarEl.style.background = avatar.bg;
     }
-    if (videoEl) {
-        videoEl.pause();
-        videoEl.removeAttribute('src');
-        videoEl.style.display = 'none';
+    if (channelStatus) {
+        channelStatus.textContent = video.isMembersOnly ? 'Members-only video' : 'Ready for playback & download';
     }
-    if (audioEl) {
-        audioEl.pause();
-        audioEl.removeAttribute('src');
-    }
-    if (playerControls) playerControls.style.display = 'none';
-
-    const tabBtnAudio = byId('tab-btn-audio');
-    const audioList = byId('yt-audio-list');
-    if (tabBtnAudio) tabBtnAudio.textContent = 'Audio';
-    if (audioList) {
-        audioList.innerHTML = '<button class="yt-menu-opt active" data-audio-key="default">Default Audio</button>';
-    }
-}
-
-function hidePlayerError() {
-    const overlay = byId('player-error-overlay');
-    if (overlay) overlay.style.display = 'none';
-}
-
-function showPlayerError({ title, detail, code, video, onRetry }) {
-    const loader = byId('player-loader');
-    if (loader) loader.style.display = 'none';
-
-    const overlay = byId('player-error-overlay');
-    if (!overlay) return;
-
-    const card = overlay.querySelector('.player-error-card');
-    const titleEl = byId('player-error-title');
-    const descEl = byId('player-error-desc');
-    const btnBrowser = byId('btn-player-open-browser');
-    const btnCookies = byId('btn-player-cookie-settings');
-    const btnRetry = byId('btn-player-retry');
-
-    if (card) card.classList.toggle('members', code === 'MEMBERS_ONLY');
-    if (titleEl) titleEl.textContent = title || 'Stream Unavailable';
-    if (descEl) descEl.textContent = detail || 'Unable to load this YouTube video stream.';
-
-    const showAuthActions = !code || ['MEMBERS_ONLY', 'AGE_RESTRICTED', 'BOT_CHECK', 'PRIVATE_VIDEO', 'GENERIC'].includes(code);
-    if (btnBrowser) {
-        btnBrowser.style.display = showAuthActions ? 'inline-flex' : 'none';
-        btnBrowser.onclick = () => appEvents.emit('browser:open-url', {
-            url: video?.url || 'https://www.youtube.com/signin'
-        });
-    }
-    if (btnCookies) {
-        btnCookies.style.display = showAuthActions ? 'inline-flex' : 'none';
-        btnCookies.onclick = () => appEvents.emit('settings:open', { focusCookies: true });
-    }
-    if (btnRetry) {
-        btnRetry.onclick = () => onRetry?.();
-    }
-
-    overlay.style.display = 'flex';
 }
 
 export async function loadYoutubeStream(video, onResolutionsLoaded) {
+    const requestSeq = nextStreamSeq();
     state.currentVideoData = video;
+    state.onResolutionsLoadedCb = onResolutionsLoaded;
     state.cachedResolutions = [];
     state.cachedAudioTracks = [];
     state.selectedAudioTrack = null;
     state.currentQuality = 'auto';
-    switchView('player');
+
+    switchView('player', { navHighlight: video?.watchContext ? 'explore' : undefined });
     hidePlayerError();
+    toggleLocalActionBar(null);
+    updateWatchSidebar({
+        video,
+        watchContext: video?.watchContext,
+        isLocal: false,
+        onSelectVideo: (nextItem) => loadYoutubeStream(nextItem, onResolutionsLoaded)
+    });
 
     const iframeEl = byId('cinema-iframe');
     const videoEl = byId('cinema-video');
     const audioEl = byId('cinema-audio');
     const playerControls = byId('player-controls');
-    const playerTitle = byId('player-title');
-    const playerChannel = byId('player-channel');
     const playerLoader = byId('player-loader');
 
-    if (playerTitle) playerTitle.textContent = video.title;
-    if (playerChannel) playerChannel.textContent = video.uploader || 'YouTube Video';
-    const channelStatus = document.querySelector('#view-player .channel-status');
-    if (channelStatus) {
-        channelStatus.textContent = video.isMembersOnly ? 'Members-only video' : 'Ready for playback & download';
-    }
-
+    updatePlayerChannelInfo(video);
     resetMediaElements({ iframeEl, videoEl, audioEl, playerControls });
 
     if (playerLoader) {
@@ -177,7 +149,7 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
     const retryStream = () => loadYoutubeStream(video, onResolutionsLoaded);
 
     const startPlaying = (streamUrl, audioUrl) => {
-        if (!streamUrl || !videoEl) return;
+        if (!isCurrentStreamSeq(requestSeq) || !streamUrl || !videoEl) return;
         hidePlayerError();
         if (playerLoader) playerLoader.style.display = 'none';
         videoEl.style.display = 'block';
@@ -185,7 +157,7 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
 
         const hideLoader = () => { if (playerLoader) playerLoader.style.display = 'none'; };
         videoEl.onerror = (e) => {
-            if (!videoEl.getAttribute('src')) return;
+            if (!videoEl.getAttribute('src') || !isCurrentStreamSeq(requestSeq)) return;
             console.warn('Native video playback notice:', e);
             hideLoader();
             showPlayerError({
@@ -227,6 +199,7 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
     let formatsErr = null;
     try {
         const formatsRes = await window.electronAPI.getVideoFormats(video.url);
+        if (!isCurrentStreamSeq(requestSeq)) return;
         if (formatsRes?.success) {
             if (formatsRes.resolutions?.length > 0 || formatsRes.audioTracks?.length > 0) {
                 onResolutionsLoaded?.(formatsRes.resolutions || [], formatsRes.audioTracks || []);
@@ -252,8 +225,11 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
         console.warn('Fast-path format notice:', err);
     }
 
+    if (!isCurrentStreamSeq(requestSeq)) return;
+
     try {
         const streamRes = await window.electronAPI.getStreamUrl(video.url);
+        if (!isCurrentStreamSeq(requestSeq)) return;
         if (streamRes?.success && streamRes.streamUrl) {
             startPlaying(streamRes.streamUrl, streamRes.audioUrl);
         } else {
@@ -266,6 +242,7 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
             });
         }
     } catch (err) {
+        if (!isCurrentStreamSeq(requestSeq)) return;
         showPlayerError({
             title: formatsErr?.error || 'Stream Unavailable',
             detail: formatsErr?.errorDetail || err?.message || 'Unable to extract a playable video stream.',
@@ -277,35 +254,8 @@ export async function loadYoutubeStream(video, onResolutionsLoaded) {
     }
 }
 
-export function loadLocalMediaFile(file) {
-    state.cachedResolutions = [];
-    state.cachedAudioTracks = [];
-    state.selectedAudioTrack = null;
-    state.currentQuality = 'auto';
-    switchView('player');
-    hidePlayerError();
-
-    const iframeEl = byId('cinema-iframe');
-    const videoEl = byId('cinema-video');
-    const audioEl = byId('cinema-audio');
-    const playerControls = byId('player-controls');
-    const playerTitle = byId('player-title');
-    const playerChannel = byId('player-channel');
-
-    if (playerTitle) playerTitle.textContent = file.name || 'Local Video';
-    if (playerChannel) playerChannel.textContent = file.size || 'Local Media File';
-
-    resetMediaElements({ iframeEl, videoEl, audioEl, playerControls });
-
-    if (videoEl) {
-        videoEl.style.display = 'block';
-        if (playerControls) playerControls.style.display = 'flex';
-        videoEl.src = `media://${file.fullPath}`;
-        videoEl.play().catch((err) => console.error('Local video play notice:', err));
-    }
-}
-
 export function stopPlayback() {
+    nextStreamSeq();
     hidePlayerError();
     const iframeEl = byId('cinema-iframe');
     const videoEl = byId('cinema-video');

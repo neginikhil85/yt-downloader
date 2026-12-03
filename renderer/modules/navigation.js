@@ -81,7 +81,7 @@ export function initSidebarToggle() {
     });
 }
 
-export function switchView(viewName) {
+export function switchView(viewName, options = {}) {
     const previousActiveView = currentView;
     if (viewName !== currentView) {
         if (currentView !== 'player') {
@@ -90,11 +90,12 @@ export function switchView(viewName) {
         currentView = viewName;
     }
 
+    const highlightView = options.navHighlight || viewName;
     const navItems = document.querySelectorAll('.nav-item');
     const viewPanels = document.querySelectorAll('.view-panel');
 
     navItems.forEach((item) => {
-        if (item.dataset.view === viewName) {
+        if (item.dataset.view === highlightView) {
             item.classList.add('active');
         } else {
             item.classList.remove('active');

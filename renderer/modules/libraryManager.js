@@ -50,8 +50,25 @@ export async function loadLibraryFiles() {
             </div>
         `;
 
+        const localPlaylistItems = files.map((item) => ({
+            ...item,
+            id: item.fullPath,
+            title: item.name,
+            uploader: `${item.size || ''} ${item.ext || ''}`.trim() || 'Saved File'
+        }));
+
         card.querySelector('.btn-play-local').addEventListener('click', () => {
-            appEvents.emit('player:play-local', f);
+            appEvents.emit('player:play-local', {
+                ...f,
+                id: f.fullPath,
+                title: f.name,
+                watchContext: {
+                    sourceView: 'library',
+                    playlistTitle: 'Saved Library Videos',
+                    playlistChannel: `${files.length} saved file${files.length === 1 ? '' : 's'}`,
+                    playlistItems: localPlaylistItems
+                }
+            });
         });
 
         card.querySelector('.btn-finder-action').addEventListener('click', () => {

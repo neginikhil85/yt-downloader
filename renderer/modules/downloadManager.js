@@ -209,10 +209,35 @@ function attachCardListeners(dl) {
         playBtn.addEventListener('click', () => {
             const resolvedPath = dl.filePath || '';
             const fileName = resolvedPath ? resolvedPath.split(/[\/\\]/).pop() : dl.title;
+            const completedQueue = [];
+            state.activeDownloadsMap.forEach((item) => {
+                if (item.status === 'completed' && item.filePath) {
+                    const fallbackName = item.filePath.split(/[\/\\]/).pop();
+                    completedQueue.push({
+                        id: item.filePath,
+                        fullPath: item.filePath,
+                        name: fallbackName,
+                        title: item.title || fallbackName,
+                        size: item.totalSize || 'Downloaded Media',
+                        ext: item.format || '',
+                        uploader: item.totalSize || 'Downloaded File'
+                    });
+                }
+            });
+
             appEvents.emit('player:play-local', {
+                id: resolvedPath,
                 name: fileName,
+                title: dl.title || fileName,
                 fullPath: resolvedPath,
-                size: dl.totalSize || 'Media File'
+                size: dl.totalSize || 'Media File',
+                ext: dl.format || '',
+                watchContext: {
+                    sourceView: 'downloads',
+                    playlistTitle: 'Downloaded Videos',
+                    playlistChannel: `${completedQueue.length} completed`,
+                    playlistItems: completedQueue
+                }
             });
         });
     }

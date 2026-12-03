@@ -35,12 +35,6 @@
                     </svg>
                     <span class="nav-label">Explore Feed</span>
                 </button>
-                <button class="nav-item" data-view="player" title="Cinema Player">
-                    <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                    <span class="nav-label">Cinema Player</span>
-                </button>
                 <button class="nav-item" data-view="downloads" title="Downloads">
                     <svg class="nav-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -192,8 +186,9 @@
                         <span id="btn-back-label">Back to Feed</span>
                     </button>
                 </div>
-                <div class="player-container">
-                    <div class="video-screen-wrapper" id="video-screen-wrapper">
+                <div class="player-container watch-layout">
+                    <div class="watch-primary-col">
+                        <div class="video-screen-wrapper" id="video-screen-wrapper">
                         <!-- 1. YouTube Cinema Embed Player (Fallback) -->
                         <iframe id="cinema-iframe" class="player-element" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width: 100%; height: 100%; border: none;"></iframe>
 
@@ -355,7 +350,7 @@
                             <h1 class="player-video-title" id="player-title">No Video Loaded</h1>
                             <div class="player-meta-row">
                                 <div class="channel-info">
-                                    <div class="channel-avatar">
+                                    <div class="channel-avatar" id="player-channel-avatar">
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                                     </div>
                                     <div class="channel-details">
@@ -374,9 +369,34 @@
                                     <button class="btn-dl-preset" data-format="360p">360p</button>
                                     <button class="btn-dl-preset audio" data-format="MP3">MP3 Audio</button>
                                 </div>
+                                <div class="player-local-actions" id="player-local-actions" style="display: none;">
+                                    <button class="btn-dl-preset" id="btn-player-reveal-finder" type="button">Reveal in Finder</button>
+                                </div>
                             </div>
                         </div>
                     </div>
+                    </div>
+
+                    <!-- Right Watch Sidebar: Playlist Queue + Up Next -->
+                    <aside class="watch-sidebar" id="watch-sidebar" style="display: none;">
+                        <div class="watch-playlist-panel" id="watch-playlist-panel" style="display: none;">
+                            <div class="watch-playlist-header">
+                                <div class="watch-playlist-heading">
+                                    <h3 id="watch-playlist-title">Playlist Queue</h3>
+                                    <span id="watch-playlist-meta">1/1</span>
+                                </div>
+                                <button class="watch-playlist-toggle" id="btn-watch-playlist-toggle" type="button" title="Collapse playlist queue" aria-expanded="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </button>
+                            </div>
+                            <div class="watch-playlist-items" id="watch-playlist-items"></div>
+                        </div>
+
+                        <div class="watch-upnext-panel" id="watch-upnext-panel" style="display: none;">
+                            <div class="watch-upnext-chips" id="watch-upnext-chips"></div>
+                            <div class="watch-upnext-items" id="watch-upnext-items"></div>
+                        </div>
+                    </aside>
                 </div>
             </section>
 
