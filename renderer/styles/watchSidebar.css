@@ -9,10 +9,12 @@
 .player-container.watch-layout {
     max-width: 1480px;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 24px;
-    flex: initial;
-    overflow: visible;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
 }
 
 .player-container.watch-layout.watch-no-sidebar {
@@ -22,24 +24,55 @@
 .watch-primary-col {
     flex: 1;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 16px;
     display: flex;
     flex-direction: column;
     gap: 14px;
 }
 
+.watch-primary-col::-webkit-scrollbar,
+.watch-playlist-items::-webkit-scrollbar {
+    display: none;
+    width: 0;
+}
+
 .player-container.watch-layout .video-screen-wrapper {
-    flex: initial;
+    flex: none;
     max-height: calc(100vh - 180px);
     border-radius: 12px;
 }
 
 .player-container.watch-layout.theater-mode {
     flex-wrap: wrap;
+    height: auto;
+    overflow: visible;
 }
 
 .player-container.watch-layout.theater-mode .watch-primary-col {
     flex: 1 1 100%;
     max-width: 100%;
+    height: auto;
+    overflow-y: visible;
+    padding-right: 0;
+}
+
+.player-container.watch-layout.theater-mode .watch-sidebar {
+    height: auto;
+    overflow-y: visible;
+    padding-right: 0;
+}
+
+.watch-sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.watch-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-full);
 }
 
 .player-container.watch-layout.is-local-media .download-presets {
@@ -73,10 +106,15 @@
     border-color: rgba(255, 255, 255, 0.16);
 }
 
-/* Right Column Sidebar */
+/* Right Column Sidebar (Independent Scroll Container) */
 .watch-sidebar {
-    width: 368px;
+    width: 376px;
     flex-shrink: 0;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+    padding-bottom: 18px;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -330,17 +368,29 @@
 }
 
 @media (max-width: 1080px) {
+    #view-player.active {
+        overflow-y: auto !important;
+    }
+
     .player-container.watch-layout {
         flex-direction: column;
         gap: 18px;
+        height: auto;
+        overflow: visible;
     }
 
     .watch-primary-col {
         width: 100%;
+        height: auto;
+        overflow-y: visible;
+        padding-right: 0;
     }
 
     .watch-sidebar {
         width: 100%;
+        height: auto;
+        overflow-y: visible;
+        padding-right: 0;
     }
 
     .watch-playlist-items {
