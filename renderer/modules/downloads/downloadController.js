@@ -7,6 +7,8 @@ import {
     updateClearButtonVisibility,
     updateDownloadsSummaryAndBadge
 } from './downloadCardView.js';
+import { initDownloadLocationControls } from './downloadLocationControls.js';
+import { initDirectDownloadModal } from './directDownloadModal.js';
 
 function removeDownloadCard(downloadId) {
     const card = document.getElementById(`card-${downloadId}`);
@@ -202,45 +204,10 @@ export function startDownloadTask(url, title, formatPreset = '1080p') {
 }
 
 export function initDownloadManager() {
-    const btnQuickDownload = document.getElementById('btn-quick-download');
-    const btnEmptyQuickDl = document.getElementById('btn-empty-quick-dl');
-    const btnDownloadsNew = document.getElementById('btn-downloads-new');
-    const btnOpenFolder = document.getElementById('btn-downloads-open-folder');
-    const quickDlModal = document.getElementById('quick-dl-modal');
-    const quickUrlInput = document.getElementById('quick-url-input');
-    const quickFormatSelect = document.getElementById('quick-format-select');
-    const btnCloseModal = document.getElementById('btn-close-modal');
-    const btnModalCancel = document.getElementById('btn-modal-cancel');
-    const btnModalStart = document.getElementById('btn-modal-start');
     const btnClearCompleted = document.getElementById('btn-clear-completed');
 
-    const openQuickModal = () => {
-        if (!quickDlModal) return;
-        quickDlModal.style.display = 'flex';
-        quickUrlInput?.focus();
-    };
-
-    btnQuickDownload?.addEventListener('click', openQuickModal);
-    btnEmptyQuickDl?.addEventListener('click', openQuickModal);
-    btnDownloadsNew?.addEventListener('click', openQuickModal);
-
-    btnOpenFolder?.addEventListener('click', () => {
-        if (state.userSettings?.savePath) {
-            window.electronAPI.openInFinder(state.userSettings.savePath);
-        }
-    });
-
-    btnCloseModal?.addEventListener('click', () => { if (quickDlModal) quickDlModal.style.display = 'none'; });
-    btnModalCancel?.addEventListener('click', () => { if (quickDlModal) quickDlModal.style.display = 'none'; });
-
-    btnModalStart?.addEventListener('click', () => {
-        const url = quickUrlInput?.value.trim();
-        const fmt = quickFormatSelect?.value || '1080p';
-        if (!url || !quickDlModal) return;
-        quickDlModal.style.display = 'none';
-        quickUrlInput.value = '';
-        startDownloadTask(url, 'YouTube Video', fmt);
-    });
+    initDirectDownloadModal();
+    initDownloadLocationControls();
 
     btnClearCompleted?.addEventListener('click', clearCompletedDownloads);
     appEvents.on('download:start', ({ url, title, formatPreset }) => {

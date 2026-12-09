@@ -9,8 +9,13 @@
 @import './styles/watchSidebar.css';
 @import './styles/watchExtras.css';
 @import './styles/modals.css';
+@import './styles/downloads/directDownload.css';
+@import './styles/downloads/directDownloadQualities.css';
 @import './styles/browser.css';
-@import './styles/fireTab.css';
+@import './styles/fire/fireTab.css';
+@import './styles/fire/fireTabChip.css';
+@import './styles/screenShare/screenSharePicker.css';
+@import './styles/screenShare/screenShareAudioToggle.css';
 @import './styles/share.css';
 @import './styles/shareRedesign.css';
 @import './styles/shareStages.css';

@@ -1,0 +1,224 @@
+/* ==========================================================================
+   Burning Fire Tab Chip — ember core, spinning flame ring, live flames,
+   rising sparks & burning title. FX layer is injected by fireTabFx.js.
+   ========================================================================== */
+
+@property --fire-ring-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* 1. Ember core (theme tab rules use !important, so these must too) */
+#view-browser .browser-tab.fire-tab-active {
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 55%),
+        radial-gradient(120% 170% at 50% 150%, #9c1f0a 0%, #4d0b05 45%, #1c0403 80%, #110202 100%) !important;
+    border-color: transparent !important;
+    color: #ffc7a0 !important;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+#view-browser .browser-tab.fire-tab-active.active {
+    background:
+        linear-gradient(180deg, rgba(20, 0, 0, 0.55) 0%, transparent 60%),
+        radial-gradient(130% 165% at 50% 150%, #ffc04d 0%, #ff6a14 20%, #d8230b 42%, #5e0c06 72%, #1a0403 100%) !important;
+    border-color: transparent !important;
+    color: #fff3e0 !important;
+    animation: fireTabHeat 1.8s ease-in-out infinite alternate;
+}
+
+#view-browser .browser-tab.fire-tab-active > :not(.tab-fire-fx) {
+    position: relative;
+    z-index: 2;
+}
+
+/* 2. Burning title text */
+#view-browser .browser-tab.fire-tab-active .tab-title {
+    color: inherit !important;
+    font-weight: 600;
+    filter: drop-shadow(0 1px 1px rgba(30, 2, 0, 0.9));
+}
+
+#view-browser .browser-tab.fire-tab-active.active .tab-title {
+    background: linear-gradient(90deg, #ffffff 0%, #ffeaa8 28%, #ffc46b 50%, #ffeaa8 72%, #ffffff 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(30, 2, 0, 1)) drop-shadow(0 0 4px rgba(90, 10, 0, 0.8));
+    animation: fireTitleBurn 2.4s linear infinite;
+}
+
+#view-browser .browser-tab.fire-tab-active .tab-fire-indicator {
+    color: #ffe58a;
+    filter: drop-shadow(0 0 2px rgba(255, 200, 80, 0.95)) drop-shadow(0 0 6px rgba(255, 70, 0, 0.8));
+    transform-origin: 50% 90%;
+    animation: fireIconFlicker 0.8s ease-in-out infinite alternate;
+}
+
+#view-browser .browser-tab.fire-tab-active .tab-spinner {
+    border-color: rgba(255, 237, 213, 0.3);
+    border-top-color: #ffe58a;
+}
+
+#view-browser .browser-tab.fire-tab-active .tab-close-btn {
+    color: #ffe4d4;
+}
+
+#view-browser .browser-tab.fire-tab-active .tab-close-btn:hover {
+    background: rgba(40, 4, 0, 0.45);
+    color: #ffffff;
+}
+
+/* 3. FX layer: spinning flame ring + two flame rows + sparks */
+.tab-fire-fx {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    animation: fireFxIgnite 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-fire-ring {
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--fire-ring-angle), #ff2200, #ff8c00, #ffe066, #ff8c00, #ff2200, #6e0900, #ff2200, #ffb300, #ff2200);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.5;
+    animation: fireRingSpin 4s linear infinite;
+}
+
+.browser-tab.active .tab-fire-ring {
+    opacity: 1;
+    animation-duration: 2s;
+}
+
+.tab-fire-flames {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 62%;
+    transform-origin: 50% 100%;
+    mix-blend-mode: screen;
+    background:
+        radial-gradient(ellipse 5px 12px at 50% 100%, rgba(255, 244, 190, 0.95) 0%, rgba(255, 170, 40, 0.85) 35%, rgba(255, 70, 0, 0.35) 60%, transparent 72%) 0 100% / 11px 100% repeat-x,
+        radial-gradient(ellipse 7px 16px at 50% 100%, rgba(255, 190, 70, 0.8) 0%, rgba(255, 90, 0, 0.5) 45%, transparent 72%) 4px 100% / 17px 85% repeat-x;
+    transition: height 0.25s ease, opacity 0.25s ease;
+    animation: fireFlamesDrift 1.2s linear infinite, fireFlamesFlicker 0.35s ease-in-out infinite alternate;
+}
+
+.tab-fire-flames.back {
+    height: 90%;
+    opacity: 0.75;
+    filter: blur(1px);
+    background:
+        radial-gradient(ellipse 9px 22px at 50% 100%, rgba(255, 110, 20, 0.95) 0%, rgba(210, 30, 0, 0.6) 45%, transparent 72%) 0 100% / 19px 100% repeat-x,
+        radial-gradient(ellipse 12px 26px at 50% 100%, rgba(255, 60, 0, 0.7) 0%, transparent 70%) 9px 100% / 27px 90% repeat-x;
+    animation: fireFlamesDriftBack 2s linear infinite, fireFlamesFlicker 0.55s ease-in-out infinite alternate-reverse;
+}
+
+/* Background fire tabs smoulder; hovering makes them flare up */
+.browser-tab.fire-tab-active:not(.active) .tab-fire-flames {
+    height: 42%;
+    opacity: 0.6;
+}
+
+.browser-tab.fire-tab-active:not(.active) .tab-fire-flames.back {
+    height: 60%;
+    opacity: 0.45;
+}
+
+.browser-tab.fire-tab-active:not(.active):hover .tab-fire-flames {
+    height: 58%;
+    opacity: 0.9;
+}
+
+.tab-fire-spark {
+    position: absolute;
+    left: var(--spark-x, 50%);
+    bottom: 3px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff1b8;
+    box-shadow: 0 0 3px 1px rgba(255, 150, 30, 0.95);
+    opacity: 0;
+    animation: fireSparkRise var(--spark-duration, 1.6s) ease-out var(--spark-delay, 0s) infinite;
+}
+
+.browser-tab:not(.active) .tab-fire-spark {
+    animation-duration: calc(var(--spark-duration, 1.6s) * 1.8);
+}
+
+/* 4. Keyframes */
+@keyframes fireTabHeat {
+    0% { box-shadow: 0 0 8px rgba(255, 70, 0, 0.45), 0 0 18px rgba(255, 30, 0, 0.18), inset 0 0 6px rgba(255, 140, 0, 0.25); }
+    100% { box-shadow: 0 0 14px rgba(255, 120, 0, 0.75), 0 0 30px rgba(255, 40, 0, 0.35), inset 0 0 10px rgba(255, 190, 60, 0.4); }
+}
+
+@keyframes fireTitleBurn {
+    from { background-position: 0% 0; }
+    to { background-position: 200% 0; }
+}
+
+@keyframes fireIconFlicker {
+    0% { transform: scale(0.92) rotate(-5deg); }
+    50% { transform: scale(1.1) rotate(2deg); }
+    100% { transform: scale(1) rotate(-1deg); }
+}
+
+@keyframes fireRingSpin {
+    to { --fire-ring-angle: 360deg; }
+}
+
+@keyframes fireFlamesDrift {
+    from { background-position: 0 100%, 4px 100%; }
+    to { background-position: 11px 100%, -13px 100%; }
+}
+
+@keyframes fireFlamesDriftBack {
+    from { background-position: 0 100%, 9px 100%; }
+    to { background-position: -19px 100%, 36px 100%; }
+}
+
+@keyframes fireFlamesFlicker {
+    0% { transform: scaleY(0.78) scaleX(1.02); }
+    50% { transform: scaleY(1.05); }
+    100% { transform: scaleY(1.18) scaleX(0.98); }
+}
+
+@keyframes fireSparkRise {
+    0% { opacity: 0; transform: translate(0, 0) scale(1); }
+    12% { opacity: 1; }
+    70% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(var(--spark-drift, 3px), -28px) scale(0.3); }
+}
+
+@keyframes fireFxIgnite {
+    0% { opacity: 0; transform: translateY(60%) scaleY(0.4); }
+    60% { opacity: 1; transform: translateY(-6%) scaleY(1.15); }
+    100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #view-browser .browser-tab.fire-tab-active,
+    #view-browser .browser-tab.fire-tab-active .tab-title,
+    #view-browser .browser-tab.fire-tab-active .tab-fire-indicator,
+    .tab-fire-fx,
+    .tab-fire-fx * {
+        animation: none !important;
+    }
+
+    .tab-fire-spark {
+        display: none;
+    }
+}

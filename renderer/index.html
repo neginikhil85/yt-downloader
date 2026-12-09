@@ -442,9 +442,13 @@
                         <span class="feed-subtitle" id="downloads-subtitle">Real-time background tasks, downloads & queue</span>
                     </div>
                     <div class="downloads-header-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <span class="library-stat-pill" id="downloads-summary-pill">Queue idle</span>
-                        <button class="watch-pill-btn" id="btn-downloads-open-folder" type="button">Open Folder</button>
-                        <button class="watch-pill-btn primary" id="btn-downloads-new" type="button">+ New Download</button>
+                        <span class="library-stat-pill" id="downloads-summary-pill" title="Download queue status" style="display: none;"></span>
+                        <span class="downloads-location-chip" id="downloads-location-chip">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                            <span class="downloads-location-path" id="downloads-location-path"></span>
+                        </span>
+                        <button class="watch-pill-btn" id="btn-downloads-open-folder" type="button" title="Open the download folder in File Explorer">Go to Folder</button>
+                        <button class="watch-pill-btn primary" id="btn-downloads-change-location" type="button" title="Choose where new downloads are saved">Change Location</button>
                         <button class="btn-clear-completed" id="btn-clear-completed" style="display: none;">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                             Clear Finished
@@ -471,7 +475,7 @@
                     </div>
                     <div class="library-header-actions">
                         <span class="library-stat-pill" id="library-total-size">0 files</span>
-                        <button class="watch-pill-btn" id="btn-library-open-folder" type="button">Open Folder</button>
+                        <button class="watch-pill-btn" id="btn-library-open-folder" type="button" title="Choose any folder on your system and play its videos here">Open Folder</button>
                     </div>
                 </div>
 
@@ -1362,31 +1366,61 @@
         </div>
     </div>
 
-    <!-- 3. Quick Download Modal Dialog -->
+    <!-- 3. Direct Download Modal (link → live preview → real quality tiles) -->
     <div class="modal-overlay" id="quick-dl-modal" style="display: none;">
-        <div class="modal-card">
+        <div class="modal-card ddl-card" role="dialog" aria-modal="true" aria-labelledby="ddl-heading-title">
             <div class="modal-header">
-                <h3>Direct Video Download</h3>
-                <button class="btn-close-modal" id="btn-close-modal">✕</button>
+                <div class="ddl-heading">
+                    <span class="ddl-heading-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    </span>
+                    <div>
+                        <h3 id="ddl-heading-title">Direct Download</h3>
+                        <p class="ddl-subtitle">Paste a YouTube link — real qualities &amp; sizes load automatically</p>
+                    </div>
+                </div>
+                <button class="btn-close-modal" id="btn-close-modal" type="button" aria-label="Close">✕</button>
             </div>
             <div class="modal-body">
-                <label>YouTube Video Link or ID:</label>
-                <input type="text" id="quick-url-input" class="modal-input" placeholder="https://www.youtube.com/watch?v=..." />
-                
-                <label>Quality Format Preset:</label>
-                <select id="quick-format-select" class="modal-select">
-                    <option value="1080p">1080p Full HD (MP4)</option>
-                    <option value="720p">720p HD (MP4)</option>
-                    <option value="480p">480p SD (Medium File Size)</option>
-                    <option value="360p">360p Compact (Fast Download)</option>
-                    <option value="240p">240p Low Data (Super Fast)</option>
-                    <option value="best">Best Available Quality</option>
-                    <option value="MP3">Audio Only (MP3)</option>
-                </select>
+                <div class="ddl-url-row">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    <input type="text" id="quick-url-input" class="ddl-url-input" placeholder="https://www.youtube.com/watch?v=...  or video ID" autocomplete="off" spellcheck="false" aria-label="YouTube link or video ID" />
+                    <button class="ddl-paste-btn" id="btn-ddl-paste" type="button" title="Paste link from clipboard">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                        Paste
+                    </button>
+                </div>
+
+                <div class="ddl-preview" id="ddl-preview" style="display: none;">
+                    <div class="ddl-thumb">
+                        <img id="ddl-thumb-img" alt="" referrerpolicy="no-referrer" />
+                        <span class="ddl-duration" id="ddl-duration"></span>
+                    </div>
+                    <div class="ddl-meta">
+                        <span class="ddl-video-title" id="ddl-video-title"></span>
+                        <span class="ddl-video-sub" id="ddl-video-sub"></span>
+                    </div>
+                </div>
+
+                <div class="ddl-status" id="ddl-status" style="display: none;" role="status" aria-live="polite"></div>
+
+                <div class="ddl-quality-section" id="ddl-quality-section" style="display: none;">
+                    <span class="ddl-section-label">Video</span>
+                    <div class="ddl-quality-grid" id="ddl-video-options"></div>
+                    <span class="ddl-section-label">Audio only</span>
+                    <div class="ddl-quality-grid" id="ddl-audio-options"></div>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn-secondary" id="btn-modal-cancel">Cancel</button>
-                <button class="btn-primary" id="btn-modal-start">Start Download</button>
+            <div class="modal-footer ddl-footer">
+                <button class="ddl-save-chip" id="ddl-save-chip" type="button">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                    <span id="ddl-save-path"></span>
+                </button>
+                <button class="btn-secondary" id="btn-modal-cancel" type="button">Cancel</button>
+                <button class="btn-primary ddl-start-btn" id="btn-modal-start" type="button" disabled>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span id="ddl-start-label">Download</span>
+                </button>
             </div>
         </div>
     </div>

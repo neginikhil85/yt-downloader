@@ -24,8 +24,11 @@ import { ZoomController } from './chrome/zoomController.js';
 import { bindOmnibarAndToolbar } from './chrome/omnibarToolbar.js';
 import { bindBrowserShortcuts } from './chrome/shortcutDispatcher.js';
 import { FireTabController } from './features/fireTab/fireTabController.js';
+import { initScreenSharePicker } from './features/screenShare/screenSharePicker.js';
 
 export function initBrowserManager() {
+    initScreenSharePicker();
+
     const dom = queryBrowserDom();
     if (!dom.tabsContainer || !dom.webviewsContainer) return null;
 

@@ -19,9 +19,10 @@ export function updateDownloadsSummaryAndBadge() {
 
     if (summaryPill) {
         const parts = [];
-        if (activeCount > 0) parts.push(`${activeCount} active`);
+        if (activeCount > 0) parts.push(`${activeCount} downloading`);
         if (completedCount > 0) parts.push(`${completedCount} completed`);
-        summaryPill.textContent = parts.length > 0 ? parts.join(' • ') : 'Queue idle';
+        summaryPill.textContent = parts.join(' • ');
+        summaryPill.style.display = parts.length > 0 ? 'inline-flex' : 'none';
     }
 }
 

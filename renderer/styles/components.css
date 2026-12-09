@@ -666,6 +666,31 @@
     border-color: rgba(255, 255, 255, 0.2);
 }
 
+.downloads-location-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 360px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.downloads-location-chip svg {
+    flex-shrink: 0;
+}
+
+.downloads-location-path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .btn-open-folder {
     padding: 5px 10px;
     background-color: var(--bg-surface);

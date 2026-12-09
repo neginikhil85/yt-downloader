@@ -4,8 +4,13 @@ const { isAdblockEnabled, isAdblockReady, setAdblockEnabled } = require('../serv
 const { configureBrowserSession } = require('../sessions/browserSessionFactory');
 const { clearPartitionData, clearOriginsData } = require('../sessions/sessionCleaner');
 const { syncFireTabState, notifyFireCloseComplete } = require('../sessions/fireShutdownCoordinator');
+const { initDisplayMediaPicker, resolveDisplayMediaPick } = require('../sessions/displayMediaHandler');
 
 function registerBrowserIpc(getMainWindow) {
+    initDisplayMediaPicker(getMainWindow);
+
+    ipcMain.handle(IPC.screenShare.RESPOND, (event, payload) => resolveDisplayMediaPick(event.sender, payload));
+
     ipcMain.handle(IPC.adblock.GET_STATE, () => ({
         enabled: isAdblockEnabled(),
         ready: isAdblockReady()

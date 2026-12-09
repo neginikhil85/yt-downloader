@@ -6,6 +6,19 @@ const FOLDER_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="n
 const PLAY_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
 
 let listenersBound = false;
+// System folder picked via "Open Folder"; null means the app's download save path.
+let pickedLibraryDir = null;
+
+function getActiveLibraryDir() {
+    return pickedLibraryDir || state.userSettings?.savePath || '';
+}
+
+async function pickLibraryFolder() {
+    const selected = await window.electronAPI.selectFolder(state.userSettings?.savePath || '');
+    if (!selected) return;
+    pickedLibraryDir = selected;
+    await loadLibraryFiles();
+}
 
 export function initLibraryManager() {
     appEvents.on('view:changed', ({ to }) => {
@@ -16,9 +29,7 @@ export function initLibraryManager() {
         listenersBound = true;
         const btnOpenFolder = document.getElementById('btn-library-open-folder');
         btnOpenFolder?.addEventListener('click', () => {
-            if (state.userSettings?.savePath) {
-                window.electronAPI.openInFinder(state.userSettings.savePath);
-            }
+            pickLibraryFolder().catch((err) => console.error('Library folder pick failed:', err));
         });
     }
 }
@@ -30,7 +41,7 @@ export async function loadLibraryFiles() {
     if (!libraryGrid) return;
 
     libraryGrid.innerHTML = '';
-    const savePath = state.userSettings?.savePath || '';
+    const savePath = getActiveLibraryDir();
     const files = await window.electronAPI.getLibraryFiles(savePath);
 
     if (!files || files.length === 0) {

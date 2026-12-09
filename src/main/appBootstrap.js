@@ -9,6 +9,7 @@ const { registerIpcHandlers } = require('./ipc');
 const { registerMediaSchemePrivileges, registerMediaProtocolHandler } = require('./protocols/mediaProtocol');
 const { setupSessionSecurity } = require('./sessions/sessionSecurityHeaders');
 const { configureBrowserSession } = require('./sessions/browserSessionFactory');
+const { attachDisplayMediaHandler } = require('./sessions/displayMediaHandler');
 const { markAppQuitting } = require('./sessions/fireShutdownCoordinator');
 const { registerWebContentsContainment } = require('./window/webContentsGuard');
 
@@ -66,6 +67,7 @@ function configureHostDnsResolver() {
 async function onAppReady() {
     configureHostDnsResolver();
     setupSessionSecurity(session.defaultSession);
+    attachDisplayMediaHandler(session.defaultSession);
     registerMediaProtocolHandler();
 
     // Register IPC handlers first so local HTTP/proxy services are up before session proxy checks

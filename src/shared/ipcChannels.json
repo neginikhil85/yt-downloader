@@ -59,6 +59,10 @@
         "GET_STATE": "adblock:get-state",
         "SET_ENABLED": "adblock:set-enabled"
     },
+    "screenShare": {
+        "PICK_EVENT": "screen-share:pick",
+        "RESPOND": "screen-share:respond"
+    },
     "p2p": {
         "GET_LOCAL_INFO": "p2p-get-local-info",
         "GET_PORTAL_INFO": "p2p-get-portal-info",

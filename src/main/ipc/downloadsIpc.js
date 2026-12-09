@@ -22,7 +22,7 @@ function registerDownloadsIpc(getMainWindow) {
     ipcMain.handle(IPC.downloads.CANCEL, (event, id) => cancelDownload(id));
     ipcMain.handle(IPC.downloads.DELETE_FILE, (event, filePath) => deleteDownloadFile(filePath));
 
-    ipcMain.handle(IPC.library.SELECT_FOLDER, () => selectFolder(getMainWindow()));
+    ipcMain.handle(IPC.library.SELECT_FOLDER, (event, defaultPath) => selectFolder(getMainWindow(), defaultPath));
     ipcMain.handle(IPC.library.SELECT_FILE_TO_SEND, () => selectFileToSend(getMainWindow()));
     ipcMain.handle(IPC.library.OPEN_IN_FINDER, (event, targetPath) => openInFinder(targetPath));
     ipcMain.handle(IPC.library.OPEN_FILE, (event, targetPath) => openFile(targetPath));

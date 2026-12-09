@@ -2,6 +2,7 @@ const { session } = require('electron');
 const net = require('net');
 const path = require('path');
 const { setupSessionSecurity, applyYoutubeEmbedHeaders } = require('./sessionSecurityHeaders');
+const { attachDisplayMediaHandler } = require('./displayMediaHandler');
 const { initAdblockService, attachAdblockToSession, detachAdblockFromSession } = require('../services/adblockService');
 const { initBrowserDownloads, attachDownloadsToSession } = require('../services/browserDownloadService');
 
@@ -67,6 +68,7 @@ async function configureBrowserSession(partition = 'persist:main', { getMainWind
     configuredPartitions.add(partition);
 
     setupSessionSecurity(sess, { ownHeadersReceived: false });
+    attachDisplayMediaHandler(sess);
     registerWebstorePreload(sess);
 
     if (isPrimary && getMainWindow) {

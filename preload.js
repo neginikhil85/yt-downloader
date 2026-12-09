@@ -33,7 +33,7 @@ const downloadsApi = {
 };
 
 const libraryApi = {
-    selectFolder: () => ipcRenderer.invoke('select-folder'),
+    selectFolder: (defaultPath) => ipcRenderer.invoke('select-folder', defaultPath),
     selectFileToSend: () => ipcRenderer.invoke('select-file-to-send'),
     getFilePath: (file) => {
         try {
@@ -78,6 +78,8 @@ const browserApi = {
     onBrowserShortcut: (cb) => onIpc('browser-shortcut', cb),
     adblockGetState: () => ipcRenderer.invoke('adblock:get-state'),
     adblockSetEnabled: (enabled) => ipcRenderer.invoke('adblock:set-enabled', enabled),
+    onScreenSharePick: (cb) => onIpc('screen-share:pick', cb),
+    respondScreenSharePick: (payload) => ipcRenderer.invoke('screen-share:respond', payload),
     browserDownloads,
     browserSessions
 };

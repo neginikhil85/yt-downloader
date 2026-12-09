@@ -16,10 +16,12 @@ function getDefaultSavePath() {
 /**
  * Opens native folder selection dialog
  */
-async function selectFolder(browserWindow) {
-    const result = await dialog.showOpenDialog(browserWindow, {
-        properties: ['openDirectory', 'createDirectory']
-    });
+async function selectFolder(browserWindow, defaultPath) {
+    const options = { properties: ['openDirectory', 'createDirectory'] };
+    if (typeof defaultPath === 'string' && defaultPath && fs.existsSync(defaultPath)) {
+        options.defaultPath = defaultPath;
+    }
+    const result = await dialog.showOpenDialog(browserWindow, options);
     if (!result.canceled && result.filePaths.length > 0) {
         return result.filePaths[0];
     }
