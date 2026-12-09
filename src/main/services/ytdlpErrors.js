@@ -10,20 +10,20 @@ const ERROR_PATTERNS = [
         buildDetail: (line) => {
             const tierMatch = line.match(/on level:\s*([^.]+(?:\([^)]+\))?)/i);
             const tierNote = tierMatch ? `Required level: ${tierMatch[1].trim()}. ` : '';
-            return `${tierNote}YouTube restricts this content to paid channel members. If you are already a member, sign in via Research Browser and enable YouTube Cookies in Preferences.`;
+            return `${tierNote}YouTube restricts this content to paid channel members. Sign in or switch to your member account using the YouTube Account menu in the top bar.`;
         }
     },
     {
         code: 'AGE_RESTRICTED',
         title: 'Age-Restricted Video',
         regex: /sign in to confirm your age|inappropriate for some users|age-restricted/i,
-        buildDetail: () => 'YouTube requires an authenticated adult account for this video. Sign in via Research Browser or select a browser cookie source in Preferences.'
+        buildDetail: () => 'YouTube requires an authenticated adult account for this video. Sign in or switch accounts using the YouTube Account menu in the top bar.'
     },
     {
         code: 'BOT_CHECK',
         title: 'YouTube Sign-In Verification Required',
         regex: /sign in to confirm you.?re not a bot/i,
-        buildDetail: () => 'YouTube requested session verification. Sign in via Research Browser or configure YouTube Cookies in Preferences and retry.'
+        buildDetail: () => 'YouTube requested session verification. Sign in to a YouTube account from the top bar menu and retry.'
     },
     {
         code: 'PRIVATE_VIDEO',

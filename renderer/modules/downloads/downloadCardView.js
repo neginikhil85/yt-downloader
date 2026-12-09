@@ -48,6 +48,7 @@ export function updateCardState(dl) {
     const resumeBtn = document.getElementById(`btn-resume-${dl.id}`);
     const cancelBtn = document.getElementById(`btn-cancel-${dl.id}`);
     const retryBtn = document.getElementById(`btn-retry-${dl.id}`);
+    const authBtn = document.getElementById(`btn-auth-${dl.id}`);
     const playBtn = document.getElementById(`btn-play-${dl.id}`);
     const finderBtn = document.getElementById(`btn-finder-${dl.id}`);
     const deleteBtn = document.getElementById(`btn-delete-${dl.id}`);
@@ -69,6 +70,7 @@ export function updateCardState(dl) {
         show(resumeBtn, false);
         show(cancelBtn, true);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, false);
@@ -82,6 +84,7 @@ export function updateCardState(dl) {
         show(resumeBtn, true);
         show(cancelBtn, true);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
@@ -98,6 +101,7 @@ export function updateCardState(dl) {
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, true);
         show(finderBtn, true);
         show(deleteBtn, true);
@@ -110,23 +114,26 @@ export function updateCardState(dl) {
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, true);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
     } else if (dl.status === 'error') {
         badge.textContent = 'Failed';
         badge.className = 'dl-card-badge error';
+        const needsAuth = ['MEMBERS_ONLY', 'AGE_RESTRICTED', 'BOT_CHECK'].includes(dl.errorCode);
         if (speedEl) {
             speedEl.textContent = dl.error || 'Error occurred';
             speedEl.title = dl.errorDetail || dl.error || 'Error occurred';
         }
         if (etaEl) {
-            etaEl.textContent = dl.errorCode === 'MEMBERS_ONLY' ? 'Members-only (Cookies needed)' : (dl.errorCode || 'Failed');
+            etaEl.textContent = dl.errorCode === 'MEMBERS_ONLY' ? 'Members-only (Account needed)' : (dl.errorCode || 'Failed');
         }
         show(pauseBtn, false);
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, true);
+        show(authBtn, needsAuth);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
@@ -179,6 +186,10 @@ export function renderDownloadCard(dl, onAttachListeners) {
             <button class="btn-card-action" id="btn-retry-${dl.id}" style="display: none;" title="Retry download">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
                 Retry
+            </button>
+            <button class="btn-card-action primary" id="btn-auth-${dl.id}" style="display: none;" title="Sign in or switch YouTube account">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                YouTube Account
             </button>
             <button class="btn-card-action primary" id="btn-play-${dl.id}" style="display: none;" title="Play video">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>

@@ -124,6 +124,47 @@
                         </svg>
                         <span>Direct Download</span>
                     </button>
+
+                    <!-- YouTube Multi-Account Switcher -->
+                    <div class="yt-account-menu-wrap" id="yt-account-menu-wrap">
+                        <button class="yt-account-trigger" id="btn-yt-account-trigger" type="button" title="Manage YouTube Accounts (Members-Only & Feed)">
+                            <span class="yt-account-trigger-avatar" id="yt-account-trigger-avatar">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            </span>
+                            <span class="yt-account-trigger-label" id="yt-account-trigger-label">Sign in</span>
+                            <svg class="yt-account-trigger-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+
+                        <div class="yt-account-popover" id="yt-account-popover" style="display: none;">
+                            <div class="yt-acc-pop-header">
+                                <div class="yt-acc-pop-title-row">
+                                    <span class="yt-acc-pop-title">YouTube Accounts</span>
+                                    <span class="yt-acc-status-pill" id="yt-acc-status-pill">Guest</span>
+                                </div>
+                                <p class="yt-acc-pop-desc" id="yt-acc-pop-desc">Sign in to download or stream Members-Only & Age-Restricted videos.</p>
+                            </div>
+
+                            <div class="yt-acc-list" id="yt-acc-list"></div>
+
+                            <div class="yt-acc-feed-toggle-row" id="yt-acc-feed-toggle-row">
+                                <div class="yt-acc-feed-toggle-meta">
+                                    <span class="yt-acc-feed-toggle-title">Personalize Explore Feed</span>
+                                    <span class="yt-acc-feed-toggle-sub">Load your YouTube Home & member posts in Explore</span>
+                                </div>
+                                <label class="yt-acc-switch">
+                                    <input type="checkbox" id="yt-acc-feed-toggle" />
+                                    <span class="yt-acc-switch-slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="yt-acc-pop-footer">
+                                <button class="yt-acc-btn-add" id="btn-yt-acc-add" type="button">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span id="btn-yt-acc-add-label">Sign in with YouTube</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -1340,9 +1381,12 @@
                 </div>
 
                 <div class="input-group">
-                    <label for="settings-yt-cookies">YouTube Account Cookies (Members-Only Access):</label>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <label for="settings-yt-cookies">YouTube Account (Members-Only Access):</label>
+                        <button type="button" class="btn-secondary" id="btn-settings-add-yt-account" style="padding: 3px 10px; font-size: 11px;">+ Add Account</button>
+                    </div>
                     <select id="settings-yt-cookies" class="modal-select">
-                        <option value="none">None (Public Videos Only)</option>
+                        <option value="none">None (Guest — Public Videos Only)</option>
                         <option value="research-browser">App Research Browser (Signed-in YouTube)</option>
                         <option value="chrome">Google Chrome</option>
                         <option value="brave">Brave Browser</option>
@@ -1351,7 +1395,7 @@
                         <option value="safari">Safari</option>
                     </select>
                     <span class="input-hint" id="settings-yt-cookies-status" style="display: block; margin-top: 6px; font-size: 11px; color: var(--text-muted);">
-                        Needed only for Members-Only or Age-Restricted playlists using a channel member account.
+                        Add or switch YouTube accounts for Members-Only & Age-Restricted videos.
                     </span>
                 </div>
             </div>
@@ -1467,7 +1511,11 @@
                 <button class="btn-close-modal" id="btn-close-feed-dl-picker">✕</button>
             </div>
             <div class="modal-body">
-                <p id="feed-dl-picker-video-title" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></p>
+                <p id="feed-dl-picker-video-title" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></p>
+                <div class="feed-dl-account-bar" id="feed-dl-account-bar">
+                    <span>Account:</span>
+                    <select class="feed-dl-account-select" id="feed-dl-account-select" title="Select YouTube account for format resolution & download"></select>
+                </div>
                 <div id="feed-dl-picker-loading" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 0; color: var(--text-secondary); font-size: 13px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
                     Fetching available resolutions...

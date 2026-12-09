@@ -136,6 +136,19 @@ function bindInfiniteScroll() {
 export function initSearchFeed() {
     bindSearchControls();
     bindInfiniteScroll();
+
+    appEvents.on('youtube-auth:updated', ({ status, sourceChanged, feedPersonalizationChanged }) => {
+        if (!feedState.currentQuery) return;
+        const shouldReloadFeed = feedPersonalizationChanged ||
+            (sourceChanged && (status?.useAccountForFeed || feedState.isPlaylistView || feedState.isPersonalizedHome));
+        if (shouldReloadFeed) {
+            performSearch(feedState.currentQuery, false, {
+                preserveFilter: true,
+                keepReturnState: feedState.isPlaylistView,
+                playlistTitleHint: feedState.isPlaylistView ? feedState.activePlaylistTitle : ''
+            });
+        }
+    });
 }
 
 export function openPlaylist(playlistItem) {
@@ -197,6 +210,7 @@ export async function performSearch(query, shouldSwitchView = true, options = {}
         }
 
         feedState.isPlaylistView = Boolean(response.isPlaylistView);
+        feedState.isPersonalizedHome = Boolean(response.isPersonalizedHome);
         const normalizedResults = normalizePlaylistResults(response.results);
         feedState.allLoadedItems = normalizedResults;
         feedState.hasMoreVideos = response.hasMore !== false;
@@ -204,6 +218,8 @@ export async function performSearch(query, shouldSwitchView = true, options = {}
         if (feedState.isPlaylistView) {
             feedState.activePlaylistTitle = response.playlistTitle || options.playlistTitleHint || 'YouTube Playlist';
             if (exploreTitle) exploreTitle.textContent = feedState.activePlaylistTitle;
+        } else if (feedState.isPersonalizedHome) {
+            if (exploreTitle) exploreTitle.textContent = 'For You';
         }
         updateFeedHeaderControls();
         updateFeedSubtitle();

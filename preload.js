@@ -21,7 +21,11 @@ const mediaApi = {
     getVideoFormats: (url) => ipcRenderer.invoke('get-video-formats', url),
     getStreamUrl: (url, quality = 'auto') => ipcRenderer.invoke('get-stream-url', url, quality),
     getYouTubeAuth: () => ipcRenderer.invoke('media:get-youtube-auth'),
-    setYouTubeAuth: (source) => ipcRenderer.invoke('media:set-youtube-auth', source)
+    setYouTubeAuth: (source) => ipcRenderer.invoke('media:set-youtube-auth', source),
+    addYouTubeAccount: () => ipcRenderer.invoke('media:add-youtube-account'),
+    removeYouTubeAccount: (accountId) => ipcRenderer.invoke('media:remove-youtube-account', accountId),
+    setYouTubeFeedPersonalization: (enabled) => ipcRenderer.invoke('media:set-youtube-feed-personalization', enabled),
+    onYouTubeAuthChanged: (cb) => onIpc('media:youtube-auth-changed', cb)
 };
 
 const downloadsApi = {

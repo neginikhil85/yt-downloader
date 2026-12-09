@@ -5,7 +5,7 @@ const { registerExtensionsIpc } = require('./extensionsIpc');
 const { registerP2PIpc } = require('./p2pIpc');
 
 function registerIpcHandlers(getMainWindow) {
-    registerMediaIpc();
+    registerMediaIpc(getMainWindow);
     registerDownloadsIpc(getMainWindow);
     registerBrowserIpc(getMainWindow);
     registerExtensionsIpc(getMainWindow);

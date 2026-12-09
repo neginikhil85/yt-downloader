@@ -4,7 +4,11 @@
         "GET_VIDEO_FORMATS": "get-video-formats",
         "GET_STREAM_URL": "get-stream-url",
         "GET_YOUTUBE_AUTH": "media:get-youtube-auth",
-        "SET_YOUTUBE_AUTH": "media:set-youtube-auth"
+        "SET_YOUTUBE_AUTH": "media:set-youtube-auth",
+        "ADD_YOUTUBE_ACCOUNT": "media:add-youtube-account",
+        "REMOVE_YOUTUBE_ACCOUNT": "media:remove-youtube-account",
+        "SET_YOUTUBE_FEED_PERSONALIZATION": "media:set-youtube-feed-personalization",
+        "YOUTUBE_AUTH_CHANGED_EVENT": "media:youtube-auth-changed"
     },
     "downloads": {
         "START": "start-download",

@@ -56,6 +56,7 @@ function attachCardListeners(dl) {
     const resumeBtn = document.getElementById(`btn-resume-${dl.id}`);
     const cancelBtn = document.getElementById(`btn-cancel-${dl.id}`);
     const retryBtn = document.getElementById(`btn-retry-${dl.id}`);
+    const authBtn = document.getElementById(`btn-auth-${dl.id}`);
     const playBtn = document.getElementById(`btn-play-${dl.id}`);
     const finderBtn = document.getElementById(`btn-finder-${dl.id}`);
     const deleteBtn = document.getElementById(`btn-delete-${dl.id}`);
@@ -97,6 +98,10 @@ function attachCardListeners(dl) {
             savePath: state.userSettings?.savePath || dl.saveDir,
             formatPreset: dl.format
         });
+    });
+
+    authBtn?.addEventListener('click', () => {
+        appEvents.emit('youtube-auth:open-switcher', { autoPromptSignIn: true });
     });
 
     playBtn?.addEventListener('click', () => {

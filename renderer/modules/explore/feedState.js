@@ -1,3 +1,5 @@
+import { getCachedYouTubeAuthStatus, getActiveAccountDisplayLabel } from './account/accountSwitcher.js';
+
 export const feedState = {
     currentQuery: '',
     currentPage: 1,
@@ -6,6 +8,7 @@ export const feedState = {
     allLoadedItems: [],
     activeFilter: 'all',
     isPlaylistView: false,
+    isPersonalizedHome: false,
     activePlaylistTitle: '',
     activePlaylistChannel: '',
     playlistReturnState: null
@@ -25,6 +28,7 @@ export function resetFeedStateForSearch(cleanQuery, options = {}) {
     feedState.isLoadingMore = true;
     feedState.allLoadedItems = [];
     feedState.isPlaylistView = false;
+    feedState.isPersonalizedHome = false;
     feedState.activePlaylistTitle = options.playlistTitleHint || '';
 }
 
@@ -70,6 +74,12 @@ export function updateFeedSubtitle() {
     if (videoCount > 0) parts.push(`${videoCount} video${videoCount === 1 ? '' : 's'}`);
     if (playlistCount > 0) parts.push(`${playlistCount} playlist${playlistCount === 1 ? '' : 's'}`);
     const summary = parts.length > 0 ? parts.join(' • ') : '0 results';
+
+    if (feedState.isPersonalizedHome) {
+        const authStatus = getCachedYouTubeAuthStatus();
+        exploreSubtitle.textContent = `Personalized feed (${getActiveAccountDisplayLabel(authStatus)}) • ${summary}`;
+        return;
+    }
     exploreSubtitle.textContent = `Showing ${summary} for "${feedState.currentQuery}"`;
 }
 
