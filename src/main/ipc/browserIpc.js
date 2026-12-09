@@ -4,7 +4,7 @@ const { isAdblockEnabled, isAdblockReady, setAdblockEnabled } = require('../serv
 const { configureBrowserSession } = require('../sessions/browserSessionFactory');
 const { clearPartitionData, clearOriginsData } = require('../sessions/sessionCleaner');
 const { syncFireTabState, notifyFireCloseComplete } = require('../sessions/fireShutdownCoordinator');
-const { initDisplayMediaPicker, resolveDisplayMediaPick } = require('../sessions/displayMediaHandler');
+const { initDisplayMediaPicker, resolveDisplayMediaPick } = require('../sessions/displayMedia/displayMediaPicker');
 
 function registerBrowserIpc(getMainWindow) {
     initDisplayMediaPicker(getMainWindow);

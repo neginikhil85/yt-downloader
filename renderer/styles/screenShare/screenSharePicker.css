@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Screen Share Picker — "Choose what to share" dialog for getDisplayMedia
+   Screen Share Picker — Chrome-style "Choose what to share" dialog
    ========================================================================== */
 
 .ssp-overlay {
@@ -7,118 +7,109 @@
 }
 
 .ssp-card {
-    width: 760px;
+    --ssp-surface: #283236;
+    --ssp-panel: #1a2225;
+    --ssp-accent: #7fd4e8;
+    --ssp-accent-ink: #0b2b31;
+    --ssp-accent-soft: rgba(127, 212, 232, 0.14);
+    --ssp-text: #e6f0f2;
+    --ssp-muted: #9db0b5;
+    --ssp-line: rgba(255, 255, 255, 0.08);
+
+    width: 720px;
     max-width: 94vw;
+    padding: 22px 24px 18px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    background: var(--ssp-surface);
+    border: 1px solid var(--ssp-line);
+    border-radius: 14px;
+    color: var(--ssp-text);
 }
 
-.ssp-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-}
-
-.ssp-header-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: #ffffff;
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.ssp-heading {
-    flex: 1;
-    min-width: 0;
-}
-
-.ssp-heading h3 {
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-primary);
+.ssp-title {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ssp-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ssp-subtitle {
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--text-secondary);
-}
-
-.ssp-subtitle strong {
-    color: var(--text-primary);
-    font-weight: 600;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--ssp-muted);
 }
 
 .ssp-tabs {
-    display: flex;
-    gap: 6px;
-    padding: 4px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    align-self: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 14px;
+    border-bottom: 1px solid var(--ssp-line);
 }
 
 .ssp-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 32px;
-    padding: 0 14px;
-    border-radius: 9px;
+    position: relative;
+    height: 38px;
     border: none;
     background: transparent;
-    color: var(--text-secondary);
-    font-size: 12.5px;
+    color: var(--ssp-text);
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .ssp-tab:hover {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.04);
 }
 
 .ssp-tab.active {
-    color: #ffffff;
-    background: rgba(59, 130, 246, 0.22);
+    color: var(--ssp-accent);
 }
 
-.ssp-count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.1);
-    font-size: 10.5px;
+.ssp-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--ssp-accent);
+}
+
+.ssp-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--ssp-panel);
 }
 
 .ssp-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 12px;
-    max-height: 52vh;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 10px;
+    height: 300px;
     overflow-y: auto;
+    align-content: start;
     padding: 2px;
+}
+
+.ssp-grid.is-screen {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
 
 .ssp-grid.is-empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 160px;
-    color: var(--text-muted);
+    color: var(--ssp-muted);
     font-size: 12.5px;
 }
 
@@ -126,52 +117,49 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
     padding: 8px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.035);
-    color: var(--text-primary);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ssp-text);
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .ssp-source:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.22);
-    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .ssp-source.selected {
-    border-color: rgba(96, 165, 250, 0.95);
-    background: rgba(59, 130, 246, 0.12);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35), 0 10px 26px rgba(37, 99, 235, 0.2);
+    background: var(--ssp-accent-soft);
+    border-color: var(--ssp-accent);
 }
 
 .ssp-thumb {
-    position: relative;
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: 8px;
+    border-radius: 6px;
     overflow: hidden;
-    background: rgba(0, 0, 0, 0.45);
+    background: #0e1416;
 }
 
 .ssp-thumb img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    display: block;
 }
 
 .ssp-source-name {
     display: flex;
     align-items: center;
     gap: 7px;
+    width: 100%;
     min-width: 0;
     font-size: 12px;
-    font-weight: 500;
 }
 
 .ssp-source-name > span {
@@ -189,16 +177,47 @@
 
 .ssp-footer {
     display: flex;
-    align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px;
+    margin-top: 18px;
 }
 
-#screen-share-picker-share {
-    background-color: #2563eb;
-    padding: 8px 22px;
+.ssp-btn {
+    height: 36px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
-#screen-share-picker-share:hover:not(:disabled) {
-    background-color: #1d4ed8;
+.ssp-btn-cancel {
+    background: #1c5f6d;
+    color: #d4f3f9;
+}
+
+.ssp-btn-cancel:hover {
+    background: #237486;
+}
+
+.ssp-btn-share {
+    background: var(--ssp-accent);
+    color: var(--ssp-accent-ink);
+}
+
+.ssp-btn-share:hover:not(:disabled) {
+    background: #a2e3f1;
+}
+
+.ssp-btn-share:disabled {
+    background: #39464a;
+    color: #7d8b8f;
+    cursor: not-allowed;
+}
+
+.ssp-card button:focus-visible {
+    outline: 2px solid var(--ssp-accent);
+    outline-offset: 2px;
 }

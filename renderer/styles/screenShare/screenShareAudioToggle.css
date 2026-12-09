@@ -1,32 +1,19 @@
 /* ==========================================================================
-   Screen Share Picker — "Share system audio" switch (footer, left side)
+   Screen Share Picker — "Also share system audio" row (bottom of the panel)
    ========================================================================== */
 
 .ssp-audio {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 10px;
-    margin-right: auto;
-    max-width: 62%;
-    padding: 7px 12px 7px 10px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text-secondary);
+    width: 100%;
+    padding: 10px 4px 2px;
+    border: none;
+    border-top: 1px solid var(--ssp-line);
+    background: transparent;
+    color: var(--ssp-text);
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.ssp-audio:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.22);
-    background: rgba(255, 255, 255, 0.07);
-}
-
-.ssp-audio.is-on {
-    border-color: rgba(52, 211, 153, 0.55);
-    background: rgba(16, 185, 129, 0.12);
-    color: var(--text-primary);
 }
 
 .ssp-audio:disabled {
@@ -35,31 +22,13 @@
 }
 
 .ssp-audio-icon {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border-radius: 9px;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.ssp-audio.is-on .ssp-audio-icon {
-    color: #34d399;
-    background: rgba(16, 185, 129, 0.18);
-}
-
-.ssp-audio-icon-on,
-.ssp-audio.is-on .ssp-audio-icon-off {
-    display: none;
-}
-
-.ssp-audio.is-on .ssp-audio-icon-on {
-    display: block;
+    flex-shrink: 0;
+    color: var(--ssp-text);
 }
 
 .ssp-audio-text {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -68,49 +37,52 @@
 
 .ssp-audio-label {
     font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-primary);
+    font-weight: 500;
 }
 
 .ssp-audio-hint {
     font-size: 11px;
-    color: var(--text-muted);
+    color: var(--ssp-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .ssp-audio.is-on .ssp-audio-hint {
-    color: #a7f3d0;
+    color: var(--ssp-accent);
 }
 
 .ssp-switch {
     position: relative;
-    width: 38px;
-    height: 22px;
+    width: 34px;
+    height: 18px;
     flex-shrink: 0;
-    margin-left: 4px;
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.18);
-    transition: background-color 0.18s ease;
+    border-radius: 9px;
+    border: 2px solid #8a9a9f;
+    background: transparent;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .ssp-switch-knob {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 16px;
-    height: 16px;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    background: #8a9a9f;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, width 0.18s ease, height 0.18s ease, top 0.18s ease;
 }
 
 .ssp-audio.is-on .ssp-switch {
-    background: #10b981;
+    background: var(--ssp-accent);
+    border-color: var(--ssp-accent);
 }
 
 .ssp-audio.is-on .ssp-switch-knob {
-    transform: translateX(16px);
+    top: 1px;
+    width: 12px;
+    height: 12px;
+    background: var(--ssp-accent-ink);
+    transform: translateX(15px);
 }

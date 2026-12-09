@@ -9,7 +9,7 @@ const { registerIpcHandlers } = require('./ipc');
 const { registerMediaSchemePrivileges, registerMediaProtocolHandler } = require('./protocols/mediaProtocol');
 const { setupSessionSecurity } = require('./sessions/sessionSecurityHeaders');
 const { configureBrowserSession } = require('./sessions/browserSessionFactory');
-const { attachDisplayMediaHandler } = require('./sessions/displayMediaHandler');
+const { attachDisplayMediaHandler } = require('./sessions/displayMedia/displayMediaHandler');
 const { markAppQuitting } = require('./sessions/fireShutdownCoordinator');
 const { registerWebContentsContainment } = require('./window/webContentsGuard');
 

@@ -1,10 +1,9 @@
 const crypto = require('crypto');
 const { desktopCapturer } = require('electron');
-const IPC = require('../../shared/ipcChannels.json');
+const IPC = require('../../../shared/ipcChannels.json');
 
-// Without a display-media handler Electron rejects getDisplayMedia() with "NotSupportedError: Not supported".
 const PICK_TIMEOUT_MS = 120000;
-const THUMBNAIL_SIZE = { width: 320, height: 180 };
+const THUMBNAIL_SIZE = { width: 480, height: 270 };
 
 const pendingPicks = new Map();
 let getMainWindowRef = () => null;
@@ -44,47 +43,32 @@ function askRendererToPick(win, payload, allowedSourceIds) {
     });
 }
 
-async function handleDisplayMediaRequest(request, callback) {
+/**
+ * Shows the in-app "Choose what to share" dialog. Resolves to
+ * `{ source: { id, name }, shareAudio }`, or `null` when the user cancels.
+ */
+async function pickShareSource(origin) {
     const win = getMainWindowRef();
-    if (!win || win.isDestroyed()) {
-        callback(null);
-        return;
-    }
+    if (!win || win.isDestroyed()) return null;
 
-    try {
-        const sources = await desktopCapturer.getSources({
-            types: ['screen', 'window'],
-            thumbnailSize: THUMBNAIL_SIZE,
-            fetchWindowIcons: true
-        });
+    const sources = await desktopCapturer.getSources({
+        types: ['screen', 'window'],
+        thumbnailSize: THUMBNAIL_SIZE,
+        fetchWindowIcons: true
+    });
+    const choice = await askRendererToPick(win, {
+        origin,
         // System audio loopback capture is only supported by Electron on Windows.
-        const audio = { requested: Boolean(request.audioRequested), supported: process.platform === 'win32' };
-        const choice = await askRendererToPick(win, {
-            origin: request.securityOrigin || '',
-            audio,
-            sources: sources.map(toPickerSource)
-        }, new Set(sources.map((s) => s.id)));
+        audio: { supported: process.platform === 'win32' },
+        sources: sources.map(toPickerSource)
+    }, new Set(sources.map((s) => s.id)));
 
-        const source = choice ? sources.find((s) => s.id === choice.sourceId) : null;
-        if (!source) {
-            callback(null);
-            return;
-        }
-        const shareAudio = audio.requested && audio.supported && choice.shareAudio;
-        callback(shareAudio ? { video: source, audio: 'loopback' } : { video: source });
-    } catch (err) {
-        console.warn('[ScreenShare] Display media request failed:', err.message);
-        callback(null);
-    }
+    const source = choice ? sources.find((s) => s.id === choice.sourceId) : null;
+    return source ? { source: { id: source.id, name: source.name }, shareAudio: choice.shareAudio } : null;
 }
 
 function initDisplayMediaPicker(getMainWindow) {
     if (typeof getMainWindow === 'function') getMainWindowRef = getMainWindow;
-}
-
-function attachDisplayMediaHandler(sess) {
-    if (!sess || typeof sess.setDisplayMediaRequestHandler !== 'function') return;
-    sess.setDisplayMediaRequestHandler(handleDisplayMediaRequest);
 }
 
 /**
@@ -102,7 +86,7 @@ function resolveDisplayMediaPick(sender, { requestId, sourceId, shareAudio } = {
 }
 
 module.exports = {
+    pickShareSource,
     initDisplayMediaPicker,
-    attachDisplayMediaHandler,
     resolveDisplayMediaPick
 };

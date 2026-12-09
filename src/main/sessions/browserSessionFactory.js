@@ -2,7 +2,7 @@ const { session } = require('electron');
 const net = require('net');
 const path = require('path');
 const { setupSessionSecurity, applyYoutubeEmbedHeaders } = require('./sessionSecurityHeaders');
-const { attachDisplayMediaHandler } = require('./displayMediaHandler');
+const { attachDisplayMediaHandler } = require('./displayMedia/displayMediaHandler');
 const { initAdblockService, attachAdblockToSession, detachAdblockFromSession } = require('../services/adblockService');
 const { initBrowserDownloads, attachDownloadsToSession } = require('../services/browserDownloadService');
 
