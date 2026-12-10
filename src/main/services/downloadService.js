@@ -6,6 +6,11 @@ const { YT_DLP_PATH, FFMPEG_DIR } = require('../config/paths');
 const { getExtractorArgs } = require('../config/ytDlpConfig');
 const { getYtCookieArgs } = require('./youtubeCookies');
 const { classifyYtDlpError } = require('./ytdlpErrors');
+const {
+    isPlaylistUrl,
+    buildProgressPayload,
+    parseYtDlpStdoutLine
+} = require('./downloadProgressParser');
 
 const activeDownloads = new Map();
 
@@ -50,6 +55,13 @@ async function startDownload(event, { downloadId, url, savePath, formatPreset })
         url,
         savePath: targetDir,
         formatPreset,
+        isPlaylist: isPlaylistUrl(url),
+        playlistTitle: '',
+        playlistIndex: 0,
+        playlistTotal: 0,
+        currentItemTitle: '',
+        lastItemPercent: 0,
+        stdoutRemainder: '',
         downloadedFilePath: '',
         stderrBuffer: '',
         isPaused: false,
@@ -58,36 +70,23 @@ async function startDownload(event, { downloadId, url, savePath, formatPreset })
     activeDownloads.set(downloadId, taskState);
 
     child.stdout.on('data', (chunk) => {
-        const line = chunk.toString();
+        const combined = taskState.stdoutRemainder + chunk.toString();
+        const lines = combined.split(/\r?\n|\r/);
+        taskState.stdoutRemainder = lines.pop() || '';
 
-        const destMatch = line.match(/\[Merger\] Merging formats into "(.+)"/) ||
-                          line.match(/\[download\] Destination: (.+)/) ||
-                          line.match(/\[download\] (.+) has already been downloaded/);
-        if (destMatch) {
-            let raw = destMatch[1].replace(/^"+|"+$/g, '').trim();
-            if (!path.isAbsolute(raw)) {
-                raw = path.join(targetDir, raw);
+        for (const line of lines) {
+            const parsed = parseYtDlpStdoutLine(line, taskState, targetDir);
+            if (!parsed) continue;
+            if (parsed.kind === 'progress') {
+                event.sender.send('download-progress', buildProgressPayload(taskState, downloadId, {
+                    percent: parsed.percent,
+                    totalSize: parsed.totalSize,
+                    speed: parsed.speed,
+                    eta: parsed.eta
+                }));
+            } else if (parsed.kind === 'meta') {
+                event.sender.send('download-progress', buildProgressPayload(taskState, downloadId));
             }
-            if (!/\.f\d+\.(mp4|m4a|webm)$/i.test(raw) || !taskState.downloadedFilePath) {
-                taskState.downloadedFilePath = raw;
-            }
-        }
-
-        const progMatch = line.match(/\[download\]\s+([\d\.]+)%\s+of\s+~?([\d\.]+\w+)\s+at\s+([\d\.]+\w+\/s)\s+ETA\s+([\d:]+)/);
-        if (progMatch) {
-            const percent = parseFloat(progMatch[1]);
-            const totalSize = progMatch[2];
-            const speed = progMatch[3];
-            const eta = progMatch[4];
-
-            event.sender.send('download-progress', {
-                downloadId,
-                status: 'downloading',
-                percent,
-                totalSize,
-                speed,
-                eta
-            });
         }
     });
 
@@ -161,6 +160,12 @@ async function startDownload(event, { downloadId, url, savePath, formatPreset })
         } else {
             const classified = classifyYtDlpError(currentTask?.stderrBuffer || `Process exited with code ${code}`);
             event.sender.send('download-progress', {
+                overallPercent: 100,
+                isPlaylist: Boolean(currentTask?.isPlaylist),
+                playlistTitle: currentTask?.playlistTitle || '',
+                playlistIndex: currentTask?.playlistTotal || currentTask?.playlistIndex || 0,
+                playlistTotal: currentTask?.playlistTotal || 0,
+                currentItemTitle: currentTask?.currentItemTitle || '',
                 downloadId,
                 status: 'error',
                 error: classified.userMessage === 'Stream Unavailable' ? `Process exited with code ${code}` : classified.userMessage,
