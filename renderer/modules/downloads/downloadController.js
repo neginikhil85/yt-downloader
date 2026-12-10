@@ -58,6 +58,7 @@ function attachCardListeners(dl) {
     const resumeBtn = document.getElementById(`btn-resume-${dl.id}`);
     const cancelBtn = document.getElementById(`btn-cancel-${dl.id}`);
     const retryBtn = document.getElementById(`btn-retry-${dl.id}`);
+    const authBtn = document.getElementById(`btn-auth-${dl.id}`);
     const playBtn = document.getElementById(`btn-play-${dl.id}`);
     const finderBtn = document.getElementById(`btn-finder-${dl.id}`);
     const deleteBtn = document.getElementById(`btn-delete-${dl.id}`);
@@ -101,6 +102,10 @@ function attachCardListeners(dl) {
         });
     });
 
+    authBtn?.addEventListener('click', () => {
+        appEvents.emit('youtube-auth:open-switcher', { autoPromptSignIn: true });
+    });
+
     playBtn?.addEventListener('click', () => {
         const resolvedPath = dl.filePath || '';
         const fileName = resolvedPath ? resolvedPath.split(/[\/\\]/).pop() : dl.title;
@@ -133,16 +138,54 @@ function attachCardListeners(dl) {
     });
 }
 
+function isPlaylistLink(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+        const parsed = new URL(url.trim());
+        const host = parsed.hostname.toLowerCase();
+        if (!host.includes('youtube.com') && !host.includes('youtu.be')) return false;
+        const listId = parsed.searchParams.get('list');
+        if (!listId) return false;
+        return parsed.pathname.includes('/playlist') || !parsed.searchParams.get('v');
+    } catch (_) {
+        return false;
+    }
+}
+
 function handleDownloadProgress(data) {
-    const { downloadId, status, percent, totalSize, speed, eta, filePath, saveDir, error, errorDetail, errorCode } = data;
+    const {
+        downloadId,
+        status,
+        percent,
+        overallPercent,
+        isPlaylist,
+        playlistTitle,
+        playlistIndex,
+        playlistTotal,
+        currentItemTitle,
+        totalSize,
+        speed,
+        eta,
+        filePath,
+        saveDir,
+        error,
+        errorDetail,
+        errorCode
+    } = data;
 
     let dl = state.activeDownloadsMap.get(downloadId);
     if (!dl) {
         dl = {
             id: downloadId,
-            title: 'YouTube Video',
+            title: isPlaylist ? (playlistTitle || 'YouTube Playlist') : 'YouTube Video',
             format: '1080p',
             percent: 0,
+            overallPercent: 0,
+            isPlaylist: Boolean(isPlaylist),
+            playlistTitle: playlistTitle || '',
+            playlistIndex: playlistIndex || 0,
+            playlistTotal: playlistTotal || 0,
+            currentItemTitle: currentItemTitle || '',
             status: 'downloading'
         };
         state.activeDownloadsMap.set(downloadId, dl);
@@ -150,7 +193,18 @@ function handleDownloadProgress(data) {
     }
 
     dl.status = status;
+    if (typeof isPlaylist === 'boolean') dl.isPlaylist = isPlaylist;
+    if (playlistTitle) {
+        dl.playlistTitle = playlistTitle;
+        if (dl.title === 'YouTube Video' || dl.title === 'YouTube Playlist') {
+            dl.title = playlistTitle;
+        }
+    }
+    if (playlistIndex !== undefined) dl.playlistIndex = playlistIndex;
+    if (playlistTotal !== undefined) dl.playlistTotal = playlistTotal;
+    if (currentItemTitle) dl.currentItemTitle = currentItemTitle;
     if (percent !== undefined) dl.percent = percent;
+    if (overallPercent !== undefined) dl.overallPercent = overallPercent;
     if (totalSize) dl.totalSize = totalSize;
     if (speed) dl.speed = speed;
     if (eta) dl.eta = eta;
@@ -165,7 +219,7 @@ function handleDownloadProgress(data) {
         const sizeEl = document.getElementById(`size-${downloadId}`);
         const etaEl = document.getElementById(`eta-${downloadId}`);
         if (speedEl && speed) speedEl.textContent = `Speed: ${speed}`;
-        if (sizeEl && totalSize) sizeEl.textContent = `Total: ${totalSize}`;
+        if (sizeEl && totalSize) sizeEl.textContent = `Current: ${totalSize}`;
         if (etaEl && eta) etaEl.textContent = `ETA: ${eta}`;
     }
 
@@ -175,13 +229,23 @@ function handleDownloadProgress(data) {
 
 export function startDownloadTask(url, title, formatPreset = '1080p') {
     const downloadId = 'dl_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+    const playlist = isPlaylistLink(url);
+    const resolvedTitle = title && title !== 'YouTube Video'
+        ? title
+        : (playlist ? 'YouTube Playlist' : 'YouTube Video');
 
     const downloadObj = {
         id: downloadId,
         url,
-        title: title || 'YouTube Video',
+        title: resolvedTitle,
         format: formatPreset,
+        isPlaylist: playlist,
+        playlistTitle: playlist && title !== 'YouTube Video' ? title : '',
+        playlistIndex: 0,
+        playlistTotal: 0,
+        currentItemTitle: '',
         percent: 0,
+        overallPercent: 0,
         speed: 'Connecting...',
         eta: '--:--',
         totalSize: '',

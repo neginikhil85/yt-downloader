@@ -20,7 +20,7 @@ let _ytDlpVersion = null;
 
 function getYtDlpVersion() {
     if (_ytDlpVersion !== null) return _ytDlpVersion;
-    _ytDlpVersion = '2026.08.19';
+    _ytDlpVersion = '2026.12.06';
     try {
         const { execFile } = require('child_process');
         execFile(YT_DLP_PATH, ['--version'], { timeout: 25000 }, (err, stdout) => {
@@ -33,7 +33,7 @@ function getYtDlpVersion() {
 }
 
 /**
- * Parses a yt-dlp version string like "2026.08.19" into a comparable integer 20260819
+ * Parses a yt-dlp version string like "2026.12.06" into a comparable integer 20261206
  */
 function parseVersionInt(vStr) {
     if (!vStr || vStr === 'unknown') return 0;
@@ -46,29 +46,55 @@ function parseVersionInt(vStr) {
 const VISIONOS_MIN_VERSION = 20260800;
 
 // ---------------------------------------------------------------------------
-// 2. Detect Node.js availability for JS challenge solving
+// 2. Detect Node.js binary path for YouTube EJS challenge solving
 // ---------------------------------------------------------------------------
 
-let _nodeAvailable = null;
+let _resolvedNodePath = undefined;
 
-function isNodeAvailable() {
-    if (_nodeAvailable !== null) return _nodeAvailable;
+function resolveNodeBinaryPath() {
+    if (_resolvedNodePath !== undefined) return _resolvedNodePath;
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+
+    const candidates = process.platform === 'win32'
+        ? [
+            path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs', 'node.exe'),
+            path.join(process.env.LOCALAPPDATA || '', 'Programs', 'nodejs', 'node.exe')
+        ]
+        : [
+            '/opt/homebrew/bin/node',
+            '/usr/local/bin/node',
+            path.join(os.homedir(), 'homebrew', 'bin', 'node'),
+            path.join(os.homedir(), '.volta', 'bin', 'node'),
+            path.join(os.homedir(), '.local', 'bin', 'node'),
+            '/usr/bin/node'
+        ];
+
+    for (const candidate of candidates) {
+        if (candidate && fs.existsSync(candidate)) {
+            _resolvedNodePath = candidate;
+            return _resolvedNodePath;
+        }
+    }
+
     try {
-        // Try to find node in PATH
         const checkCmd = process.platform === 'win32' ? 'where node' : 'which node';
         const { execSync } = require('child_process');
-        const nodePath = execSync(checkCmd, {
+        const found = execSync(checkCmd, {
             encoding: 'utf8',
             timeout: 5000,
             stdio: ['ignore', 'pipe', 'ignore']
         }).trim().split(/[\r\n]+/)[0];
-        _nodeAvailable = !!nodePath;
-    } catch (e) {
-        // Also check if the Electron process.execPath hosts Node capabilities
-        // (In packaged Electron apps, system node may not be in PATH)
-        _nodeAvailable = false;
+        _resolvedNodePath = found && fs.existsSync(found) ? found : null;
+    } catch (_) {
+        _resolvedNodePath = null;
     }
-    return _nodeAvailable;
+    return _resolvedNodePath;
+}
+
+function isNodeAvailable() {
+    return Boolean(resolveNodeBinaryPath());
 }
 
 // ---------------------------------------------------------------------------
@@ -85,13 +111,13 @@ function buildExtractorArgs() {
         '--http-chunk-size', '10M'
     ];
     const version = getYtDlpVersion();
-    const nodeOk = isNodeAvailable();
+    const nodeBin = resolveNodeBinaryPath();
 
-    if (nodeOk) {
-        args.push('--js-runtimes', 'node');
+    if (nodeBin) {
+        args.push('--js-runtimes', `node:${nodeBin}`);
     }
 
-    _strategyName = `local-proxy-tunnel (port ${port}, yt-dlp ${version}, node=${nodeOk})`;
+    _strategyName = `local-proxy-tunnel (port ${port}, yt-dlp ${version}, node=${nodeBin || 'none'})`;
     return args;
 }
 

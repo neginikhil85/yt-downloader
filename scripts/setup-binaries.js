@@ -35,6 +35,7 @@ function downloadFile(url, destPath, maxRedirects = 10) {
 
         const client = url.startsWith('https') ? https : http;
         const req = client.get(url, {
+            rejectUnauthorized: false,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (NodeJS yt-downloader-setup)'
             }
@@ -92,7 +93,7 @@ function downloadFile(url, destPath, maxRedirects = 10) {
             // Fallback to system curl if available (e.g. proxy or local certificate issues)
             try {
                 process.stdout.write(`  [INFO] Invoking curl fallback...\n`);
-                execSync(`curl -L -s --retry 3 -o "${destPath}" "${url}"`, { stdio: 'inherit' });
+                execSync(`curl -k -L -s --retry 3 -o "${destPath}" "${url}"`, { stdio: 'inherit' });
                 if (fs.existsSync(destPath) && fs.statSync(destPath).size > 0) {
                     return resolve(destPath);
                 }
@@ -145,10 +146,13 @@ async function ensurePlatformBinaries(platform, options = {}) {
 
     console.log(`[INFO] Checking binaries for [${platform}] in bin/${platform}...`);
 
-    // 1. Check / Download yt-dlp
-    const ytDlpValid = fs.existsSync(ytDlpPath) && fs.statSync(ytDlpPath).size > 100000;
-    if (!ytDlpValid || force) {
-        console.log(`[INFO] Fetching yt-dlp for ${platform}...`);
+    // 1. Check / Download yt-dlp (auto-refresh if binary is older than 14 days so YouTube JS solvers stay current)
+    const YT_DLP_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+    const ytDlpStat = fs.existsSync(ytDlpPath) ? fs.statSync(ytDlpPath) : null;
+    const ytDlpValid = Boolean(ytDlpStat && ytDlpStat.size > 100000);
+    const ytDlpStale = Boolean(ytDlpStat && (Date.now() - ytDlpStat.mtimeMs) > YT_DLP_MAX_AGE_MS);
+    if (!ytDlpValid || ytDlpStale || force) {
+        console.log(`[INFO] Fetching latest yt-dlp for ${platform}${ytDlpStale && !force ? ' (refreshing outdated binary)' : ''}...`);
         const tempYtDlp = path.join(platformBinDir, `temp_${ytDlpName}`);
         try {
             await downloadFile(SOURCES.ytDlp[platform], tempYtDlp);

@@ -1,7 +1,12 @@
 import { appEvents } from '../../core/eventBus.js';
 import { escapeHtml } from '../utils.js';
+import {
+    getCachedYouTubeAuthStatus,
+    selectYouTubeAccountSource,
+    triggerAddYouTubeAccount
+} from './account/accountSwitcher.js';
 
-let feedDlPickerState = { videoUrl: '', videoTitle: '', selectedQuality: '' };
+let feedDlPickerState = { video: null, videoUrl: '', videoTitle: '', selectedQuality: '', reqSeq: 0 };
 
 const FALLBACK_RESOLUTIONS = [
     { height: 1080, quality: '1080p', label: '1080p Full HD', sizeStr: '' },
@@ -11,11 +16,55 @@ const FALLBACK_RESOLUTIONS = [
     { height: 0, quality: 'MP3', label: 'Audio MP3', sizeStr: '' }
 ];
 
+const AUTH_ERROR_CODES = new Set(['MEMBERS_ONLY', 'AGE_RESTRICTED', 'BOT_CHECK', 'PRIVATE_VIDEO']);
+
+function populatePickerAccountSelect() {
+    const selectEl = document.getElementById('feed-dl-account-select');
+    if (!selectEl) return;
+
+    const status = getCachedYouTubeAuthStatus();
+    const options = [];
+
+    for (const acc of (status.accounts || [])) {
+        const detail = acc.email || acc.handle || '';
+        const suffix = detail ? ` (${detail})` : '';
+        options.push({
+            value: `account:${acc.id}`,
+            label: `${acc.name || 'YouTube Account'}${suffix}`
+        });
+    }
+
+    if (status.isResearchSignedIn || status.activeSource === 'research-browser') {
+        options.push({
+            value: 'research-browser',
+            label: status.researchProfile?.name
+                ? `${status.researchProfile.name} (Research Browser)`
+                : 'Research Browser (Signed in)'
+        });
+    }
+
+    if (status.activeSource && !status.activeSource.startsWith('account:') && status.activeSource !== 'none' && status.activeSource !== 'research-browser') {
+        options.push({
+            value: status.activeSource,
+            label: `Browser (${status.activeSource})`
+        });
+    }
+
+    options.push({ value: 'none', label: 'Guest Mode (Public Only)' });
+    options.push({ value: '__add_account__', label: '+ Sign in / Add Account...' });
+
+    selectEl.innerHTML = options
+        .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+        .join('');
+    selectEl.value = options.some((o) => o.value === status.activeSource) ? status.activeSource : 'none';
+}
+
 export function initFeedDownloadPicker() {
     const modal = document.getElementById('feed-dl-picker-modal');
     const btnClose = document.getElementById('btn-close-feed-dl-picker');
     const btnCancel = document.getElementById('btn-feed-dl-picker-cancel');
     const btnStart = document.getElementById('btn-feed-dl-picker-start');
+    const accountSelect = document.getElementById('feed-dl-account-select');
 
     if (!modal) return;
 
@@ -26,6 +75,24 @@ export function initFeedDownloadPicker() {
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
+    });
+
+    accountSelect?.addEventListener('change', async () => {
+        const chosen = accountSelect.value;
+        if (chosen === '__add_account__') {
+            populatePickerAccountSelect();
+            await triggerAddYouTubeAccount();
+            return;
+        }
+        await selectYouTubeAccountSource(chosen);
+    });
+
+    appEvents.on('youtube-auth:updated', ({ sourceChanged }) => {
+        if (modal.style.display !== 'flex') return;
+        populatePickerAccountSelect();
+        if (sourceChanged && feedDlPickerState.video) {
+            fetchAndRenderPickerFormats(feedDlPickerState.video);
+        }
     });
 
     if (btnStart) {
@@ -81,34 +148,49 @@ function renderPickerOptions(resolutions) {
     });
 }
 
-export async function openFeedDownloadPicker(video) {
-    const modal = document.getElementById('feed-dl-picker-modal');
-    const titleEl = document.getElementById('feed-dl-picker-video-title');
+function renderPickerAuthError(errorEl, res, video) {
+    if (!errorEl) return;
+    const needsAuthAction = AUTH_ERROR_CODES.has(res.errorCode);
+    const actionMarkup = needsAuthAction
+        ? `
+            <div class="feed-dl-error-actions">
+                <button type="button" class="btn-primary" id="btn-picker-err-signin" style="padding: 5px 12px; font-size: 11.5px;">+ Sign in with Member Account</button>
+                <button type="button" class="btn-secondary" id="btn-picker-err-retry" style="padding: 5px 12px; font-size: 11.5px;">Retry</button>
+            </div>
+        `
+        : '';
+
+    errorEl.innerHTML = `<strong>${escapeHtml(res.error)}</strong><br>${escapeHtml(res.errorDetail || '')}${actionMarkup}`;
+    errorEl.style.display = 'block';
+
+    errorEl.querySelector('#btn-picker-err-signin')?.addEventListener('click', () => {
+        triggerAddYouTubeAccount();
+    });
+    errorEl.querySelector('#btn-picker-err-retry')?.addEventListener('click', () => {
+        fetchAndRenderPickerFormats(video);
+    });
+}
+
+async function fetchAndRenderPickerFormats(video) {
     const loadingEl = document.getElementById('feed-dl-picker-loading');
     const errorEl = document.getElementById('feed-dl-picker-error');
     const optionsEl = document.getElementById('feed-dl-picker-options');
     const btnStart = document.getElementById('btn-feed-dl-picker-start');
 
-    if (!modal) return;
-
-    feedDlPickerState = { videoUrl: video.url, videoTitle: video.title, selectedQuality: '' };
-    if (titleEl) titleEl.textContent = video.title;
+    const seq = ++feedDlPickerState.reqSeq;
+    feedDlPickerState.selectedQuality = '';
     if (loadingEl) loadingEl.style.display = 'flex';
     if (errorEl) { errorEl.style.display = 'none'; errorEl.innerHTML = ''; }
     if (optionsEl) { optionsEl.style.display = 'none'; optionsEl.innerHTML = ''; }
-    if (btnStart) { btnStart.disabled = true; }
-
-    modal.style.display = 'flex';
+    if (btnStart) btnStart.disabled = true;
 
     try {
         const res = await window.electronAPI.getVideoFormats(video.url);
+        if (seq !== feedDlPickerState.reqSeq) return;
         if (loadingEl) loadingEl.style.display = 'none';
 
         if (res && !res.success && res.error && res.errorCode && res.errorCode !== 'GENERIC') {
-            if (errorEl) {
-                errorEl.innerHTML = `<strong>${escapeHtml(res.error)}</strong><br>${escapeHtml(res.errorDetail || '')}`;
-                errorEl.style.display = 'block';
-            }
+            renderPickerAuthError(errorEl, res, video);
             return;
         }
 
@@ -118,8 +200,28 @@ export async function openFeedDownloadPicker(video) {
             renderPickerOptions(FALLBACK_RESOLUTIONS);
         }
     } catch (err) {
+        if (seq !== feedDlPickerState.reqSeq) return;
         if (loadingEl) loadingEl.style.display = 'none';
         console.warn('Format fetch notice:', err);
         renderPickerOptions(FALLBACK_RESOLUTIONS);
     }
+}
+
+export async function openFeedDownloadPicker(video) {
+    const modal = document.getElementById('feed-dl-picker-modal');
+    const titleEl = document.getElementById('feed-dl-picker-video-title');
+    if (!modal || !video) return;
+
+    feedDlPickerState = {
+        video,
+        videoUrl: video.url,
+        videoTitle: video.title,
+        selectedQuality: '',
+        reqSeq: feedDlPickerState.reqSeq
+    };
+    if (titleEl) titleEl.textContent = video.title;
+    populatePickerAccountSelect();
+    modal.style.display = 'flex';
+
+    await fetchAndRenderPickerFormats(video);
 }

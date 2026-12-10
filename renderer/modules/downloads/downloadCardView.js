@@ -40,6 +40,63 @@ export function updateClearButtonVisibility() {
     btnClearCompleted.style.display = hasFinishedItems ? 'inline-flex' : 'none';
 }
 
+function syncPlaylistCardMetadata(dl) {
+    const card = document.getElementById(`card-${dl.id}`);
+    const typePill = document.getElementById(`type-${dl.id}`);
+    const titleEl = document.getElementById(`title-${dl.id}`);
+    const subRow = document.getElementById(`playlist-sub-${dl.id}`);
+    const itemNameEl = document.getElementById(`playlist-item-${dl.id}`);
+    const remEl = document.getElementById(`playlist-rem-${dl.id}`);
+
+    if (titleEl && dl.title) {
+        titleEl.textContent = dl.title;
+        titleEl.title = dl.title;
+    }
+
+    if (!dl.isPlaylist) {
+        if (card) card.classList.remove('is-playlist');
+        if (typePill) typePill.style.display = 'none';
+        if (subRow) subRow.style.display = 'none';
+        return;
+    }
+
+    if (card) card.classList.add('is-playlist');
+    if (typePill) typePill.style.display = 'inline-flex';
+    if (subRow) subRow.style.display = 'flex';
+
+    const idx = dl.playlistIndex || 0;
+    const total = dl.playlistTotal || 0;
+    const remaining = total > 0 ? Math.max(0, total - idx) : 0;
+
+    if (itemNameEl) {
+        if (dl.status === 'completed') {
+            itemNameEl.textContent = total > 0
+                ? `All ${total} videos downloaded`
+                : 'Playlist download complete';
+        } else if (dl.currentItemTitle) {
+            itemNameEl.textContent = idx > 0 && total > 0
+                ? `Video ${idx}/${total}: ${dl.currentItemTitle}`
+                : dl.currentItemTitle;
+            itemNameEl.title = dl.currentItemTitle;
+        } else {
+            itemNameEl.textContent = total > 0
+                ? `Preparing video ${Math.max(1, idx)} of ${total}...`
+                : 'Fetching playlist items...';
+        }
+    }
+
+    if (remEl) {
+        if (dl.status === 'completed') {
+            remEl.textContent = total > 0 ? `${total} / ${total} done` : 'Done';
+        } else if (total > 0) {
+            const itemPct = Math.round(dl.percent || 0);
+            remEl.textContent = `${itemPct}% • ${remaining} left`;
+        } else {
+            remEl.textContent = `${Math.round(dl.percent || 0)}%`;
+        }
+    }
+}
+
 export function updateCardState(dl) {
     const badge = document.getElementById(`badge-${dl.id}`);
     const fill = document.getElementById(`fill-${dl.id}`);
@@ -49,32 +106,48 @@ export function updateCardState(dl) {
     const resumeBtn = document.getElementById(`btn-resume-${dl.id}`);
     const cancelBtn = document.getElementById(`btn-cancel-${dl.id}`);
     const retryBtn = document.getElementById(`btn-retry-${dl.id}`);
+    const authBtn = document.getElementById(`btn-auth-${dl.id}`);
     const playBtn = document.getElementById(`btn-play-${dl.id}`);
     const finderBtn = document.getElementById(`btn-finder-${dl.id}`);
     const deleteBtn = document.getElementById(`btn-delete-${dl.id}`);
 
     if (!badge) return;
 
+    syncPlaylistCardMetadata(dl);
+
     const show = (el, visible) => {
         if (el) el.style.display = visible ? 'inline-flex' : 'none';
     };
 
+    const progressPct = dl.isPlaylist && dl.playlistTotal > 0
+        ? (dl.overallPercent ?? dl.percent ?? 0)
+        : (dl.percent || 0);
+
     if (dl.status === 'downloading') {
-        badge.textContent = `${Math.round(dl.percent || 0)}%`;
+        if (dl.isPlaylist && dl.playlistTotal > 0) {
+            badge.textContent = `${dl.playlistIndex || 1}/${dl.playlistTotal} • ${Math.round(progressPct)}%`;
+        } else if (dl.isPlaylist) {
+            badge.textContent = `Playlist • ${Math.round(progressPct)}%`;
+        } else {
+            badge.textContent = `${Math.round(progressPct)}%`;
+        }
         badge.className = 'dl-card-badge';
         if (fill) {
             fill.className = 'progress-fill';
-            fill.style.width = `${dl.percent || 0}%`;
+            fill.style.width = `${progressPct}%`;
         }
         show(pauseBtn, true);
         show(resumeBtn, false);
         show(cancelBtn, true);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, false);
     } else if (dl.status === 'paused') {
-        badge.textContent = 'Paused';
+        badge.textContent = dl.isPlaylist && dl.playlistTotal > 0
+            ? `Paused (${dl.playlistIndex || 1}/${dl.playlistTotal})`
+            : 'Paused';
         badge.className = 'dl-card-badge paused';
         if (fill) fill.className = 'progress-fill paused';
         if (speedEl) speedEl.textContent = 'Paused';
@@ -83,11 +156,14 @@ export function updateCardState(dl) {
         show(resumeBtn, true);
         show(cancelBtn, true);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
     } else if (dl.status === 'completed') {
-        badge.textContent = 'Completed';
+        badge.textContent = dl.isPlaylist && dl.playlistTotal > 0
+            ? `Completed (${dl.playlistTotal} videos)`
+            : 'Completed';
         badge.className = 'dl-card-badge completed';
         if (fill) {
             fill.className = 'progress-fill';
@@ -99,6 +175,7 @@ export function updateCardState(dl) {
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, false);
+        show(authBtn, false);
         show(playBtn, true);
         show(finderBtn, true);
         show(deleteBtn, true);
@@ -111,23 +188,26 @@ export function updateCardState(dl) {
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, true);
+        show(authBtn, false);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
     } else if (dl.status === 'error') {
         badge.textContent = 'Failed';
         badge.className = 'dl-card-badge error';
+        const needsAuth = ['MEMBERS_ONLY', 'AGE_RESTRICTED', 'BOT_CHECK'].includes(dl.errorCode);
         if (speedEl) {
             speedEl.textContent = dl.error || 'Error occurred';
             speedEl.title = dl.errorDetail || dl.error || 'Error occurred';
         }
         if (etaEl) {
-            etaEl.textContent = dl.errorCode === 'MEMBERS_ONLY' ? 'Members-only (Cookies needed)' : (dl.errorCode || 'Failed');
+            etaEl.textContent = dl.errorCode === 'MEMBERS_ONLY' ? 'Members-only (Account needed)' : (dl.errorCode || 'Failed');
         }
         show(pauseBtn, false);
         show(resumeBtn, false);
         show(cancelBtn, false);
         show(retryBtn, true);
+        show(authBtn, needsAuth);
         show(playBtn, false);
         show(finderBtn, false);
         show(deleteBtn, true);
@@ -146,15 +226,22 @@ export function renderDownloadCard(dl, onAttachListeners) {
     if (existing) existing.remove();
 
     const card = document.createElement('div');
-    card.className = 'download-card';
+    card.className = `download-card${dl.isPlaylist ? ' is-playlist' : ''}`;
     card.id = `card-${dl.id}`;
 
     card.innerHTML = `
         <div class="dl-card-top">
-            <span class="dl-card-title" title="${escapeHtml(dl.title)}">${escapeHtml(dl.title)}</span>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="dl-card-badge" id="badge-${dl.id}">Starting...</span>
+            <div class="dl-card-title-group">
+                <span class="dl-type-pill playlist" id="type-${dl.id}" style="display: ${dl.isPlaylist ? 'inline-flex' : 'none'};">PLAYLIST</span>
+                <span class="dl-card-title" id="title-${dl.id}" title="${escapeHtml(dl.title)}">${escapeHtml(dl.title)}</span>
             </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span class="dl-card-badge" id="badge-${dl.id}">${dl.isPlaylist ? 'Playlist...' : 'Starting...'}</span>
+            </div>
+        </div>
+        <div class="dl-playlist-subrow" id="playlist-sub-${dl.id}" style="display: ${dl.isPlaylist ? 'flex' : 'none'};">
+            <span class="dl-playlist-item-name" id="playlist-item-${dl.id}">Fetching playlist items...</span>
+            <span class="dl-playlist-remaining" id="playlist-rem-${dl.id}">0%</span>
         </div>
         <div class="progress-track">
             <div class="progress-fill" id="fill-${dl.id}" style="width: ${dl.percent || 0}%;"></div>
@@ -180,6 +267,10 @@ export function renderDownloadCard(dl, onAttachListeners) {
             <button class="btn-card-action" id="btn-retry-${dl.id}" style="display: none;" title="Retry download">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
                 Retry
+            </button>
+            <button class="btn-card-action primary" id="btn-auth-${dl.id}" style="display: none;" title="Sign in or switch YouTube account">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                YouTube Account
             </button>
             <button class="btn-card-action primary" id="btn-play-${dl.id}" style="display: none;" title="Play video">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
