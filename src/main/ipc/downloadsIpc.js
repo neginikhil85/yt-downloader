@@ -6,6 +6,7 @@ const {
     cancelDownload,
     deleteDownloadFile
 } = require('../services/downloadService');
+const { listPlaylistEntries } = require('../services/youtube/playlistEntries');
 const {
     selectFolder,
     selectFileToSend,
@@ -21,6 +22,7 @@ function registerDownloadsIpc(getMainWindow) {
     ipcMain.handle(IPC.downloads.PAUSE, (event, id) => pauseDownload(id));
     ipcMain.handle(IPC.downloads.CANCEL, (event, id) => cancelDownload(id));
     ipcMain.handle(IPC.downloads.DELETE_FILE, (event, filePath) => deleteDownloadFile(filePath));
+    ipcMain.handle(IPC.downloads.LIST_PLAYLIST, (event, url) => listPlaylistEntries(url));
 
     ipcMain.handle(IPC.library.SELECT_FOLDER, (event, defaultPath) => selectFolder(getMainWindow(), defaultPath));
     ipcMain.handle(IPC.library.SELECT_FILE_TO_SEND, () => selectFileToSend(getMainWindow()));

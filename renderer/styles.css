@@ -12,6 +12,8 @@
 @import './styles/modals.css';
 @import './styles/downloads/directDownload.css';
 @import './styles/downloads/directDownloadQualities.css';
+@import './styles/downloads/playlistDownloads.css';
+@import './styles/downloads/downloadManager.css';
 @import './styles/browser.css';
 @import './styles/fire/fireTab.css';
 @import './styles/fire/fireTabChip.css';

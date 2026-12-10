@@ -33,6 +33,7 @@ const downloadsApi = {
     pauseDownload: (downloadId) => ipcRenderer.invoke('pause-download', downloadId),
     cancelDownload: (downloadId) => ipcRenderer.invoke('cancel-download', downloadId),
     deleteDownloadFile: (filePath) => ipcRenderer.invoke('delete-download-file', filePath),
+    listPlaylistEntries: (url) => ipcRenderer.invoke('list-playlist-entries', url),
     onDownloadProgress: (cb) => onIpc('download-progress', cb)
 };
 

@@ -116,15 +116,6 @@
                 </div>
 
                 <div class="topbar-actions">
-                    <button class="btn-direct-download" id="btn-quick-download" title="Instant Download URL">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                        <span>Direct Download</span>
-                    </button>
-
                     <!-- YouTube Multi-Account Switcher -->
                     <div class="yt-account-menu-wrap" id="yt-account-menu-wrap">
                         <button class="yt-account-trigger" id="btn-yt-account-trigger" type="button" title="Manage YouTube Accounts (Members-Only & Feed)">
@@ -477,31 +468,55 @@
 
             <!-- View 3: Active Downloads & Tasks -->
             <section class="view-panel" id="view-downloads">
-                <div class="feed-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <div>
-                        <h2 class="feed-title">Downloads Manager</h2>
-                        <span class="feed-subtitle" id="downloads-subtitle">Real-time background tasks, downloads & queue</span>
+                <header class="dm-header">
+                    <div class="dm-header-text">
+                        <h2 class="feed-title">Downloads</h2>
+                        <span class="feed-subtitle" id="downloads-subtitle">Videos and playlists you save, with live progress</span>
                     </div>
-                    <div class="downloads-header-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <span class="library-stat-pill" id="downloads-summary-pill" title="Download queue status" style="display: none;"></span>
-                        <span class="downloads-location-chip" id="downloads-location-chip">
+                    <div class="dm-header-actions">
+                        <div class="dm-location" id="downloads-location-chip">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                            <span class="downloads-location-path" id="downloads-location-path"></span>
-                        </span>
-                        <button class="watch-pill-btn" id="btn-downloads-open-folder" type="button" title="Open the download folder in File Explorer">Go to Folder</button>
-                        <button class="watch-pill-btn primary" id="btn-downloads-change-location" type="button" title="Choose where new downloads are saved">Change Location</button>
-                        <button class="btn-clear-completed" id="btn-clear-completed" style="display: none;">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            Clear Finished
+                            <span class="dm-location-path" id="downloads-location-path"></span>
+                            <button class="dm-location-btn" id="btn-downloads-open-folder" type="button" title="Open download folder" aria-label="Open download folder">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                            </button>
+                            <button class="dm-location-btn" id="btn-downloads-change-location" type="button" title="Change download folder" aria-label="Change download folder">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                            </button>
+                        </div>
+                        <button class="dm-cta" id="btn-quick-download" type="button" title="Download any video or playlist from a URL">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>Direct Download</span>
                         </button>
                     </div>
-                </div>
+                </header>
 
-                <div class="downloads-list" id="downloads-list">
-                    <div class="empty-state" id="downloads-empty">
+                <div class="dm-list" id="downloads-list">
+                    <section class="dm-section" id="dm-section-active" hidden>
+                        <div class="dm-section-head">
+                            <h3>In progress <span class="dm-section-count" id="dm-count-active">0</span></h3>
+                            <div class="dm-section-actions">
+                                <button class="dm-text-btn" id="btn-pause-all" type="button" hidden>Pause all</button>
+                                <button class="dm-text-btn" id="btn-resume-all" type="button" hidden>Resume all</button>
+                            </div>
+                        </div>
+                        <div class="dm-rows" id="dm-rows-active"></div>
+                    </section>
+
+                    <section class="dm-section" id="dm-section-finished" hidden>
+                        <div class="dm-section-head">
+                            <h3>Finished <span class="dm-section-count" id="dm-count-finished">0</span></h3>
+                            <div class="dm-section-actions">
+                                <button class="dm-text-btn" id="btn-clear-completed" type="button">Clear finished</button>
+                            </div>
+                        </div>
+                        <div class="dm-rows" id="dm-rows-finished"></div>
+                    </section>
+
+                    <div class="empty-state dm-empty" id="downloads-empty">
                         <svg class="empty-svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        <h3>No Active Downloads</h3>
-                        <p>Search any video or playlist in Explore Feed, or paste a direct URL right here.</p>
+                        <h3>No downloads yet</h3>
+                        <p>Paste a YouTube video or playlist link, or download from the Explore feed.</p>
                         <button class="btn-primary empty-cta-btn" id="btn-empty-quick-dl" type="button">Paste Video / Playlist URL</button>
                     </div>
                 </div>

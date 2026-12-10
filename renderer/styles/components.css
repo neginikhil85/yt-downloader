@@ -79,35 +79,9 @@
     border-color: rgba(255, 255, 255, 0.24);
 }
 
-.btn-direct-download {
-    height: 36px;
-    padding: 0 15px;
-    background-color: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: var(--radius-full);
-    color: var(--text-primary);
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: var(--transition-fast);
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
 
-.btn-direct-download svg {
-    stroke: var(--text-secondary);
-}
 
-.btn-direct-download:hover {
-    background-color: rgba(255, 0, 0, 0.12);
-    border-color: var(--brand-red);
-    color: #ffffff;
-}
 
-.btn-direct-download:hover svg {
-    stroke: #ffffff;
-}
 
 /* Topic Chips */
 .topic-chips {
@@ -482,276 +456,6 @@
     background-color: rgba(74, 222, 128, 0.12);
 }
 
-/* Downloads List */
-.downloads-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.download-card {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: var(--transition-fast);
-}
-
-.download-card:hover {
-    border-color: rgba(255, 255, 255, 0.18);
-    background-color: rgba(255, 255, 255, 0.03);
-}
-
-.download-card.is-playlist {
-    border-color: rgba(56, 189, 248, 0.24);
-    background: linear-gradient(180deg, rgba(56, 189, 248, 0.045), rgba(255, 255, 255, 0.015));
-}
-
-.download-card.is-playlist:hover {
-    border-color: rgba(56, 189, 248, 0.42);
-}
-
-.dl-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.dl-card-title-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-}
-
-.dl-type-pill {
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 2px 7px;
-    border-radius: 5px;
-    flex-shrink: 0;
-    text-transform: uppercase;
-}
-
-.dl-type-pill.playlist {
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #7dd3fc;
-}
-
-.dl-card-title {
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    letter-spacing: -0.01em;
-}
-
-.dl-playlist-subrow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 5px 9px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 11.5px;
-    color: var(--text-secondary);
-}
-
-.dl-playlist-item-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    color: var(--text-primary);
-}
-
-.dl-playlist-remaining {
-    flex-shrink: 0;
-    font-size: 11px;
-    color: #7dd3fc;
-    font-variant-numeric: tabular-nums;
-}
-
-.dl-card-badge {
-    font-size: 11px;
-    font-weight: 500;
-    padding: 3px 9px;
-    border-radius: var(--radius-full);
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-variant-numeric: tabular-nums;
-}
-
-.dl-card-badge.completed {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: #ffffff;
-}
-
-.dl-card-badge.paused {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: var(--text-secondary);
-}
-
-.dl-card-badge.cancelled {
-    background-color: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.06);
-    color: var(--text-muted);
-}
-
-.dl-card-badge.error {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: #fca5a5;
-}
-
-.progress-track {
-    width: 100%;
-    height: 4px;
-    background-color: rgba(255, 255, 255, 0.08);
-    border-radius: 2px;
-    overflow: hidden;
-}
-
-.progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #38bdf8, #2563eb);
-    border-radius: 2px;
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
-    transition: width 0.2s linear;
-}
-
-.progress-fill.paused {
-    background: rgba(255, 255, 255, 0.4);
-    box-shadow: none;
-}
-
-.dl-stats-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-}
-
-.dl-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 2px;
-}
-
-.btn-card-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: var(--radius-sm);
-    font-size: 11.5px;
-    font-weight: 500;
-    cursor: pointer;
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-    transition: var(--transition-fast);
-}
-
-.btn-card-action:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.22);
-    color: #ffffff;
-}
-
-.btn-card-action.primary {
-    background-color: #ffffff;
-    border-color: #ffffff;
-    color: #09090b;
-    font-weight: 600;
-}
-
-.btn-card-action.primary:hover {
-    background-color: #e4e4e7;
-    border-color: #e4e4e7;
-}
-
-.btn-card-action.ghost {
-    background-color: transparent;
-    border-color: transparent;
-    color: var(--text-secondary);
-}
-
-.btn-card-action.ghost:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--text-primary);
-}
-
-.btn-clear-completed {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: 11.5px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: var(--transition-fast);
-}
-
-.btn-clear-completed:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.2);
-}
-
-.downloads-location-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 360px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--radius-full);
-    background-color: rgba(255, 255, 255, 0.04);
-    border: 1px dashed rgba(255, 255, 255, 0.16);
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.downloads-location-chip svg {
-    flex-shrink: 0;
-}
-
-.downloads-location-path {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .btn-open-folder {
     padding: 5px 10px;
     background-color: var(--bg-surface);
@@ -989,9 +693,6 @@
         max-width: 100%;
     }
 
-    .btn-direct-download {
-        padding: 0 10px;
-    }
 }
 
 /* 2. Mobile & Compact Displays (<= 640px) */
@@ -1001,15 +702,7 @@
         gap: 12px;
     }
 
-    .btn-direct-download span {
-        display: none;
-    }
 
-    .btn-direct-download {
-        width: 34px;
-        padding: 0;
-        justify-content: center;
-    }
 
     .search-input-wrapper {
         height: 36px;
@@ -1023,15 +716,5 @@
 
     .topic-chips {
         padding: 8px 12px;
-    }
-
-    .dl-card-top {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-    }
-
-    .dl-card-title {
-        max-width: 100%;
     }
 }

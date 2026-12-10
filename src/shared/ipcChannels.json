@@ -15,6 +15,7 @@
         "PAUSE": "pause-download",
         "CANCEL": "cancel-download",
         "DELETE_FILE": "delete-download-file",
+        "LIST_PLAYLIST": "list-playlist-entries",
         "PROGRESS_EVENT": "download-progress"
     },
     "library": {
