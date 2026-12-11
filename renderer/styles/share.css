@@ -52,7 +52,7 @@
     font-size: 10px;
     font-weight: 600;
     background: rgba(59, 130, 246, 0.12);
-    color: #60a5fa;
+    color: var(--ink-info-soft);
     border: 1px solid rgba(59, 130, 246, 0.25);
     padding: 1px 7px;
     border-radius: var(--radius-full);
@@ -91,7 +91,7 @@
     background: transparent;
 }
 .ds-main-content::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.1);
     border-radius: 4px;
 }
 
@@ -100,7 +100,7 @@
 .ds-sender-waiting-card,
 .ds-transfer-hero-card,
 .ds-complete-hero-card {
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(var(--fg-rgb), 0.03);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
     padding: 14px 16px;
@@ -120,8 +120,8 @@
    3. Dropzone & Idle View
    ========================================================================== */
 .ds-drop-zone {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1.5px dashed rgba(255, 255, 255, 0.14);
+    background: rgba(var(--fg-rgb), 0.02);
+    border: 1.5px dashed rgba(var(--fg-rgb), 0.14);
     border-radius: 10px;
     padding: 16px 14px;
     display: flex;
@@ -142,12 +142,12 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--fg-rgb), 0.05);
     border: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #38bdf8;
+    color: var(--ink-info);
     margin-bottom: 6px;
 }
 
@@ -155,7 +155,7 @@
     margin: 0 0 2px 0;
     font-size: 14px;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .ds-drop-text p {
@@ -191,9 +191,9 @@
 }
 
 .ds-btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--fg-rgb), 0.06);
     border: 1px solid var(--border-subtle);
-    color: #ffffff;
+    color: var(--text-strong);
     padding: 6px 12px;
     border-radius: var(--radius-sm);
     font-size: 11.5px;
@@ -206,7 +206,7 @@
 }
 
 .ds-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(var(--fg-rgb), 0.12);
 }
 
 /* Divider */
@@ -245,14 +245,14 @@
 
 .ds-pin-quick-input {
     flex: 1;
-    background: #0f1013;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--bg-inset);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
     border-radius: 8px;
     padding: 8px 12px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--text-strong);
     letter-spacing: 2px;
     outline: none;
     transition: border-color var(--transition-fast);
@@ -271,7 +271,7 @@
 .ds-alert-error {
     background: rgba(239, 68, 68, 0.08);
     border: 1px solid rgba(239, 68, 68, 0.25);
-    color: #f87171;
+    color: var(--ink-danger);
     font-size: 11px;
     padding: 6px 10px;
     border-radius: 6px;
@@ -292,13 +292,13 @@
 .ds-file-icon-box {
     width: 36px;
     height: 36px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--fg-rgb), 0.05);
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #38bdf8;
+    color: var(--ink-info);
     flex-shrink: 0;
 }
 
@@ -311,7 +311,7 @@
     margin: 0 0 2px 0;
     font-size: 13.5px;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--text-strong);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -326,7 +326,7 @@
 .ds-tag {
     font-size: 10.5px;
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--fg-rgb), 0.06);
     padding: 1px 5px;
     border-radius: 4px;
 }
@@ -352,7 +352,7 @@
 .ds-btn-cancel-session:hover {
     background: rgba(239, 68, 68, 0.1);
     border-color: rgba(239, 68, 68, 0.3);
-    color: #f87171;
+    color: var(--ink-danger);
 }
 
 .ds-sender-pairing-grid {
@@ -362,8 +362,8 @@
 }
 
 .ds-pin-hero-stage, .ds-sender-qr-stage {
-    background: #0f1013;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--bg-inset);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
     border-radius: 10px;
     padding: 12px;
     display: flex;
@@ -393,14 +393,14 @@
     font-size: 24px;
     font-weight: 800;
     letter-spacing: 3px;
-    color: #38bdf8;
+    color: var(--ink-info);
     text-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
 }
 
 .ds-btn-copy-pin {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #ffffff;
+    background: rgba(var(--fg-rgb), 0.08);
+    border: 1px solid rgba(var(--fg-rgb), 0.15);
+    color: var(--text-strong);
     padding: 4px 10px;
     border-radius: 6px;
     font-size: 10.5px;
@@ -444,7 +444,7 @@
 .ds-qr-url-badge {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10.5px;
-    color: #38bdf8;
+    color: var(--ink-info);
     background: rgba(56, 189, 248, 0.08);
     border: 1px solid rgba(56, 189, 248, 0.2);
     padding: 2px 6px;
@@ -476,7 +476,7 @@
 .ds-progress-hero-track {
     width: 100%;
     height: 7px;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--fg-rgb), 0.08);
     border-radius: 7px;
     overflow: hidden;
 }
@@ -500,12 +500,12 @@
 .ds-stat-speed {
     font-family: 'JetBrains Mono', monospace;
     font-weight: 700;
-    color: #38bdf8;
+    color: var(--ink-info);
 }
 
 .ds-stat-counter {
     font-weight: 600;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .ds-stat-eta {
@@ -516,7 +516,7 @@
    6. Action-First Completion Hero Card
    ========================================================================== */
 .ds-complete-hero-card {
-    background: #0f1013;
+    background: var(--bg-inset);
     border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
@@ -543,7 +543,7 @@
     margin: 0 0 2px 0;
     font-size: 14px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .ds-complete-text-wrap p {
@@ -577,9 +577,9 @@
 }
 
 .ds-btn-hero-secondary {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #ffffff;
+    background: rgba(var(--fg-rgb), 0.08);
+    border: 1px solid rgba(var(--fg-rgb), 0.14);
+    color: var(--text-strong);
     padding: 8px 14px;
     border-radius: 6px;
     font-size: 11.5px;
@@ -861,10 +861,10 @@
    ========================================================================== */
 .ds-phone-modal-card {
     max-width: 380px;
-    background: #10121a;
+    background: var(--bg-elevated);
     border: 1px solid rgba(56, 189, 248, 0.25);
     border-radius: 14px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+    box-shadow: var(--shadow-elevated);
 }
 
 .ds-phone-modal-title {
@@ -877,7 +877,7 @@
     margin: 0;
     font-size: 15px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .ds-modal-dot {
@@ -918,7 +918,7 @@
     margin: 0 0 4px 0;
     font-size: 13px;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .ds-modal-qr-desc {

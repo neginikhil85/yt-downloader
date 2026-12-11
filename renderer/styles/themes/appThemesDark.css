@@ -1,0 +1,94 @@
+/* ==========================================================================
+   YT Studio Pro — App-wide Dark Themes (applied via <html data-app-theme>)
+   "obsidian" is the default palette defined in variables.css :root
+   ========================================================================== */
+
+/* Nord Arctic Frost */
+:root[data-app-theme="nord"] {
+    --bg-base: #0c1017;
+    --titlebar-bg: #0c1017;
+    --titlebar-symbol: #9fb3c8;
+    --bg-sidebar: rgba(17, 23, 33, 0.96);
+    --bg-card: rgba(18, 25, 36, 0.7);
+    --bg-card-hover: rgba(26, 35, 50, 0.85);
+    --bg-elevated: rgba(18, 25, 36, 0.97);
+    --bg-popover: rgba(20, 28, 40, 0.97);
+    --bg-inset: #0a0f16;
+    --bg-thumb: #141b24;
+    --accent: #38bdf8;
+    --text-primary: #f0f9ff;
+    --text-secondary: #9fb3c8;
+    --text-muted: #6b8299;
+}
+
+/* Midnight Indigo */
+:root[data-app-theme="violet-dark"] {
+    --bg-base: #0a0812;
+    --titlebar-bg: #0a0812;
+    --titlebar-symbol: #b4a8d4;
+    --bg-sidebar: rgba(17, 14, 30, 0.96);
+    --bg-card: rgba(18, 14, 33, 0.7);
+    --bg-card-hover: rgba(26, 21, 48, 0.85);
+    --bg-elevated: rgba(19, 16, 32, 0.97);
+    --bg-popover: rgba(22, 18, 38, 0.97);
+    --bg-inset: #0d0a18;
+    --bg-thumb: #161226;
+    --accent: #a855f7;
+    --text-primary: #f5f3ff;
+    --text-secondary: #b4a8d4;
+    --text-muted: #7c6fa0;
+}
+
+/* Solarized Ember */
+:root[data-app-theme="ember"] {
+    --bg-base: #0f0b08;
+    --titlebar-bg: #0f0b08;
+    --titlebar-symbol: #c9b29c;
+    --bg-sidebar: rgba(20, 14, 10, 0.96);
+    --bg-card: rgba(23, 17, 12, 0.7);
+    --bg-card-hover: rgba(33, 25, 18, 0.85);
+    --bg-elevated: rgba(24, 18, 13, 0.97);
+    --bg-popover: rgba(28, 21, 15, 0.97);
+    --bg-inset: #120d09;
+    --bg-thumb: #1c150f;
+    --accent: #f97316;
+    --text-primary: #fff7ed;
+    --text-secondary: #c9b29c;
+    --text-muted: #8f7a66;
+}
+
+/* Matrix Emerald */
+:root[data-app-theme="emerald"] {
+    --bg-base: #070d09;
+    --titlebar-bg: #070d09;
+    --titlebar-symbol: #9fc5b0;
+    --bg-sidebar: rgba(11, 19, 14, 0.96);
+    --bg-card: rgba(12, 21, 15, 0.7);
+    --bg-card-hover: rgba(19, 33, 24, 0.85);
+    --bg-elevated: rgba(14, 23, 17, 0.97);
+    --bg-popover: rgba(16, 26, 19, 0.97);
+    --bg-inset: #09110c;
+    --bg-thumb: #101a13;
+    --accent: #10b981;
+    --text-primary: #ecfdf5;
+    --text-secondary: #9fc5b0;
+    --text-muted: #6b8f7b;
+}
+
+/* Pure OLED Black */
+:root[data-app-theme="oled"] {
+    --bg-base: #000000;
+    --titlebar-bg: #000000;
+    --titlebar-symbol: #a3a3a3;
+    --bg-sidebar: rgba(5, 5, 5, 0.98);
+    --bg-card: rgba(10, 10, 10, 0.8);
+    --bg-card-hover: rgba(18, 18, 18, 0.9);
+    --bg-elevated: rgba(10, 10, 10, 0.98);
+    --bg-popover: rgba(12, 12, 12, 0.98);
+    --bg-inset: #050505;
+    --bg-thumb: #0d0d0d;
+    --accent: #00f0ff;
+    --text-primary: #ffffff;
+    --text-secondary: #a3a3a3;
+    --text-muted: #737373;
+}

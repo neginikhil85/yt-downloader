@@ -89,6 +89,10 @@ const browserApi = {
     browserSessions
 };
 
+const windowApi = {
+    setTitleBarTheme: (theme) => ipcRenderer.invoke('window:set-title-bar-theme', theme)
+};
+
 const extensionsApi = {
     extensionGetInstalled: () => ipcRenderer.invoke('extension:get-installed'),
     extensionGetCurated: () => ipcRenderer.invoke('extension:get-curated'),
@@ -133,7 +137,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         library: libraryApi,
         browser: browserApi,
         extensions: extensionsApi,
-        p2p: p2pApi
+        p2p: p2pApi,
+        window: windowApi
     },
     // Full backward-compatible flat surface
     ...mediaApi,
@@ -141,5 +146,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ...libraryApi,
     ...browserApi,
     ...extensionsApi,
-    ...p2pApi
+    ...p2pApi,
+    ...windowApi
 });

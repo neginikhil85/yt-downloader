@@ -12,6 +12,8 @@ import { initOnboardingModal } from './modules/onboardingModal.js';
 import { initSettingsModal } from './modules/settingsModal.js';
 import { initBrowserManager } from './modules/browser/index.js';
 import { initP2PShareManager } from './modules/p2pShareManager.js';
+import { initAppTheme } from './modules/theme/appThemeEngine.js';
+import { initTitleBarSync } from './modules/theme/titleBarSync.js';
 
 window.addEventListener('error', (e) => {
     console.error('[Window Error]:', e.message, e.filename, e.lineno);
@@ -27,7 +29,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.body.classList.add(`platform-${platform}`);
 
     // 1. Initialize State & Settings
-    await initSettings();
+    const settings = await initSettings();
+    initAppTheme(settings);
+    initTitleBarSync();
 
     // 2. Initialize Domain Controllers (EventBus subscribers before view activation)
     const initializers = [

@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS = {
     savePath: '',
     defaultQuality: '1080p',
     ytCookieSource: 'none',
+    appTheme: 'obsidian',
     onboardingCompleted: false
 };
 

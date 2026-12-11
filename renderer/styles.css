@@ -3,6 +3,8 @@
    ========================================================================== */
 
 @import './styles/variables.css';
+@import './styles/themes/appThemesLight.css';
+@import './styles/themes/appThemesDark.css';
 @import './styles/layout.css';
 @import './styles/components.css';
 @import './styles/accountSwitcher.css';
@@ -10,6 +12,7 @@
 @import './styles/watchSidebar.css';
 @import './styles/watchExtras.css';
 @import './styles/modals.css';
+@import './styles/settings/appearance.css';
 @import './styles/downloads/directDownload.css';
 @import './styles/downloads/directDownloadQualities.css';
 @import './styles/downloads/playlistDownloads.css';

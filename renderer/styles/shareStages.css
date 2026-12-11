@@ -9,7 +9,7 @@
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-glass);
     border-radius: 16px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    box-shadow: var(--shadow-elevated);
 }
 
 .ds-modal-dot {
@@ -52,7 +52,7 @@
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--fg-rgb), 0.06);
     border: 1px solid var(--border-glass);
     padding: 5px 10px;
     border-radius: 8px;
@@ -71,34 +71,34 @@
 
 #view-share .ds-file-header {
     padding-bottom: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--fg-rgb), 0.08);
 }
 
 #view-share .ds-file-icon-box {
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(var(--fg-rgb), 0.06);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
     color: var(--text-primary);
 }
 
 #view-share .ds-tag-ready {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--fg-rgb), 0.08);
     color: var(--text-primary);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(var(--fg-rgb), 0.16);
 }
 
 #view-share .ds-btn-cancel-session {
     border-radius: var(--radius-full);
     padding: 5px 12px;
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(var(--fg-rgb), 0.14);
 }
 
 #view-share .ds-pin-hero-stage,
 #view-share .ds-sender-qr-stage {
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.035);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
     border-radius: 12px;
     padding: 16px;
     gap: 8px;
@@ -109,7 +109,7 @@
     font-variant-numeric: tabular-nums;
     font-size: 26px;
     letter-spacing: 4px;
-    color: #ffffff;
+    color: var(--text-strong);
     text-shadow: none;
 }
 
@@ -117,12 +117,12 @@
     border-radius: var(--radius-full);
     padding: 6px 14px;
     font-size: 11.5px;
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(var(--fg-rgb), 0.1);
+    border-color: rgba(var(--fg-rgb), 0.16);
 }
 
 #view-share .ds-btn-copy-pin:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(var(--fg-rgb), 0.18);
 }
 
 /* Progress Bar (Studio Crimson) */
@@ -134,12 +134,12 @@
 #view-share .ds-stat-speed {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 /* Completion Card Actions */
 #view-share .ds-complete-hero-card {
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(var(--fg-rgb), 0.14);
 }
 
 #view-share .ds-complete-check-icon {

@@ -6,7 +6,7 @@
 import { PopoverRegistry } from '../../core/popoverRegistry.js';
 import { appEvents } from '../../core/eventBus.js';
 import { switchView } from '../navigation.js';
-import { ThemeStudio } from './themeStudio.js';
+import { ThemeStudio } from './themes/themeStudio.js';
 import { TopSitesController } from './topSitesController.js';
 import { AddonsController } from './addonsController.js';
 import { FindInPageController } from './findInPage.js';

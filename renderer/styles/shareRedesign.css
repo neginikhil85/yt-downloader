@@ -7,7 +7,7 @@
     min-height: 66px;
     padding: 18px 28px 14px;
     background: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(var(--fg-rgb), 0.06);
 }
 
 #view-share .ds-header-titles {
@@ -63,8 +63,8 @@
 }
 
 #view-share .ds-drop-zone {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1.5px dashed rgba(255, 255, 255, 0.14);
+    background: rgba(var(--fg-rgb), 0.03);
+    border: 1.5px dashed rgba(var(--fg-rgb), 0.14);
     border-radius: 16px;
     padding: 36px 24px;
     min-height: 250px;
@@ -74,16 +74,16 @@
 
 #view-share .ds-drop-zone:hover,
 #view-share .ds-drop-zone.drag-over {
-    border-color: rgba(255, 255, 255, 0.34);
-    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(var(--fg-rgb), 0.34);
+    background: rgba(var(--fg-rgb), 0.05);
 }
 
 #view-share .ds-drop-icon-wrap {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(var(--fg-rgb), 0.07);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
     color: var(--text-primary);
     display: flex;
     align-items: center;
@@ -168,7 +168,7 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-size: 13px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--fg-rgb), 0.05);
     border: 1px solid var(--border-glass);
     color: var(--text-primary);
     letter-spacing: 0.06em;
@@ -182,15 +182,15 @@
 }
 
 #view-share .ds-pin-quick-input:focus {
-    border-color: rgba(255, 255, 255, 0.32);
+    border-color: rgba(var(--fg-rgb), 0.32);
     outline: none;
 }
 
 /* Right Column: Clean Nearby Devices Panel */
 .ds-nearby-panel {
     flex: 1;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(var(--fg-rgb), 0.03);
+    border: 1px solid rgba(var(--fg-rgb), 0.09);
     border-radius: 16px;
     padding: 18px 20px;
     display: flex;
@@ -204,7 +204,7 @@
     align-items: center;
     justify-content: space-between;
     padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    border-bottom: 1px solid rgba(var(--fg-rgb), 0.07);
 }
 
 .ds-nearby-title {
@@ -217,8 +217,8 @@
 #view-share .ds-counter-badge {
     font-size: 11.5px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.06);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
     padding: 3px 10px;
     border-radius: var(--radius-full);
 }
@@ -246,8 +246,8 @@
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(var(--fg-rgb), 0.05);
+    border: 1px solid rgba(var(--fg-rgb), 0.09);
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -277,8 +277,8 @@
     gap: 12px;
     padding: 10px 12px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(var(--fg-rgb), 0.08);
+    background: rgba(var(--fg-rgb), 0.035);
     color: inherit;
     text-align: left;
     cursor: default;
@@ -290,15 +290,15 @@
 }
 
 .ds-peer-list-item.has-file:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(var(--fg-rgb), 0.08);
+    border-color: rgba(var(--fg-rgb), 0.2);
 }
 
 .ds-peer-row-icon {
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(var(--fg-rgb), 0.07);
     color: var(--text-primary);
     display: flex;
     align-items: center;
@@ -353,7 +353,7 @@
     justify-content: space-between;
     gap: 12px;
     padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(var(--fg-rgb), 0.08);
 }
 
 .ds-mobile-portal-info {
@@ -367,8 +367,8 @@
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.06);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
     color: var(--text-primary);
     display: flex;
     align-items: center;

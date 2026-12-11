@@ -129,7 +129,7 @@ body.platform-linux .sidebar.collapsed .sidebar-header {
 .sidebar-toggle-btn:hover {
     background-color: var(--bg-surface-hover);
     color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(var(--fg-rgb), 0.05);
 }
 
 .sidebar-toggle-btn svg {
@@ -263,16 +263,16 @@ body.platform-win32 .browser-tabs-header {
 }
 
 .nav-item.active {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+    background-color: rgba(var(--fg-rgb), 0.08);
+    border-color: rgba(var(--fg-rgb), 0.08);
+    color: var(--text-strong);
     font-weight: 600;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .nav-item.active .nav-svg {
-    stroke: #ffffff;
-    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+    stroke: var(--text-strong);
+    filter: drop-shadow(0 0 6px rgba(var(--fg-rgb), 0.35));
 }
 
 .nav-counter {
@@ -374,7 +374,7 @@ body.platform-win32 .browser-tabs-header {
     justify-content: space-between;
     gap: 16px;
     background: radial-gradient(ellipse 65% 180% at 50% -20%, rgba(255, 0, 0, 0.11), transparent 72%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(var(--fg-rgb), 0.05);
     -webkit-app-region: drag;
 }
 
@@ -426,12 +426,12 @@ body.platform-win32 .browser-tabs-header {
 }
 
 .view-panel::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(var(--fg-rgb), 0.15);
     border-radius: var(--radius-full);
 }
 
 .view-panel::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgba(var(--fg-rgb), 0.3);
 }
 
 .feed-header {

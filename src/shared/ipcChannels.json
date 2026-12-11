@@ -64,6 +64,9 @@
         "GET_STATE": "adblock:get-state",
         "SET_ENABLED": "adblock:set-enabled"
     },
+    "window": {
+        "SET_TITLE_BAR_THEME": "window:set-title-bar-theme"
+    },
     "screenShare": {
         "PICK_EVENT": "screen-share:pick",
         "RESPOND": "screen-share:respond"

@@ -31,8 +31,8 @@
     gap: 4px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.04);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
     color: var(--text-primary);
     text-align: left;
     cursor: pointer;
@@ -40,8 +40,8 @@
 }
 
 .ddl-quality-option:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(var(--fg-rgb), 0.08);
+    border-color: rgba(var(--fg-rgb), 0.22);
     transform: translateY(-1px);
 }
 
@@ -66,7 +66,7 @@
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
-    box-shadow: 0 0 0 2px #141519;
+    box-shadow: 0 0 0 2px var(--bg-elevated);
 }
 
 .ddl-q-main {
@@ -81,7 +81,7 @@
 .ddl-q-tag {
     padding: 1px 5px;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--fg-rgb), 0.1);
     color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: 9.5px;
@@ -91,7 +91,7 @@
 
 .ddl-quality-option.selected .ddl-q-tag {
     background: rgba(255, 60, 60, 0.28);
-    color: #ffd6d6;
+    color: var(--ink-danger-pale);
 }
 
 .ddl-q-meta {
@@ -102,7 +102,7 @@
 .ddl-quality-skeleton {
     height: 58px;
     border-radius: 10px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+    background: linear-gradient(90deg, rgba(var(--fg-rgb), 0.04) 25%, rgba(var(--fg-rgb), 0.09) 50%, rgba(var(--fg-rgb), 0.04) 75%);
     background-size: 200% 100%;
     animation: ddlShimmer 1.2s linear infinite;
 }

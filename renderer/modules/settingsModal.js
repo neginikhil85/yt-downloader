@@ -1,6 +1,8 @@
 import { state, saveSettings, subscribeSettings } from './state.js';
 import { appEvents } from '../core/eventBus.js';
 import { escapeHtml } from './utils.js';
+import { bindSettingsTabs } from './settings/settingsTabs.js';
+import { createAppearancePanel } from './settings/appearancePanel.js';
 
 const STATIC_COOKIE_OPTIONS = [
     { value: 'none', label: 'None (Guest — Public Videos Only)' },
@@ -29,6 +31,13 @@ export function initSettingsModal() {
     const btnClose = document.getElementById('btn-close-settings');
     const btnCancel = document.getElementById('btn-settings-cancel');
     const btnSave = document.getElementById('btn-settings-save');
+
+    const settingsTabs = bindSettingsTabs(modal);
+    const appearancePanel = createAppearancePanel({
+        grid: document.getElementById('settings-app-themes-grid'),
+        filterPills: Array.from(modal.querySelectorAll('[data-app-theme-cat]')),
+        browserSyncToggle: document.getElementById('settings-browser-theme-sync')
+    });
 
     function updateProfileUI(settings) {
         const name = settings.name || 'User';
@@ -73,20 +82,27 @@ export function initSettingsModal() {
         } catch (_) {}
     }
 
-    async function openModal({ focusCookies = false } = {}) {
+    async function openModal({ focusCookies = false, tab = 'general' } = {}) {
         nameInput.value = state.userSettings.name || '';
         pathInput.value = state.userSettings.savePath || '';
         qualitySelect.value = state.userSettings.defaultQuality || '1080p';
         if (ytCookiesSelect) {
             ytCookiesSelect.value = state.userSettings.ytCookieSource || 'none';
         }
+        appearancePanel.open(state.userSettings.appTheme);
+        settingsTabs.showTab(focusCookies ? 'general' : tab);
         modal.style.display = 'flex';
         await refreshYouTubeAuthStatus();
         if (focusCookies && ytCookiesSelect) {
             ytCookiesSelect.focus();
-        } else {
+        } else if (tab === 'general') {
             nameInput.focus();
         }
+    }
+
+    function closeModalDiscardingPreview() {
+        appearancePanel.revertPreview();
+        modal.style.display = 'none';
     }
 
     subscribeSettings(updateProfileUI);
@@ -111,13 +127,8 @@ export function initSettingsModal() {
         }
     });
 
-    btnClose.addEventListener('click', () => {
-        modal.style.display = 'none';
-    });
-
-    btnCancel.addEventListener('click', () => {
-        modal.style.display = 'none';
-    });
+    btnClose.addEventListener('click', closeModalDiscardingPreview);
+    btnCancel.addEventListener('click', closeModalDiscardingPreview);
 
     btnSave.addEventListener('click', async () => {
         const name = nameInput.value.trim() || 'User';
@@ -131,11 +142,13 @@ export function initSettingsModal() {
             } catch (_) {}
         }
 
+        appearancePanel.commit();
         saveSettings({
             name,
             savePath,
             defaultQuality,
-            ytCookieSource
+            ytCookieSource,
+            appTheme: appearancePanel.getSelectedTheme()
         });
 
         modal.style.display = 'none';

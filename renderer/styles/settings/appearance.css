@@ -1,0 +1,298 @@
+/* ==========================================================================
+   YT Studio Pro — Settings Tabs & Appearance (App Theme Picker)
+   ========================================================================== */
+
+.modal-card.settings-card {
+    width: 580px;
+}
+
+.settings-pane[hidden] {
+    display: none;
+}
+
+/* Tabs */
+.settings-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    margin-bottom: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.settings-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.settings-tab:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
+}
+
+.settings-tab.active {
+    background: var(--bg-surface-active);
+    color: var(--text-strong);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* Section header & filter pills */
+.appearance-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.appearance-section-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.appearance-section-desc {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.appearance-filter-pills {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    padding: 3px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+}
+
+.appearance-filter-pill {
+    padding: 4px 11px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.appearance-filter-pill:hover {
+    color: var(--text-primary);
+}
+
+.appearance-filter-pill.active {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+/* Theme card grid */
+.app-themes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.app-theme-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 12px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.app-theme-card:hover {
+    background: var(--surface-card-hover);
+    border-color: var(--border-highlight);
+    transform: translateY(-1px);
+}
+
+.app-theme-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Mini app mockup */
+.app-theme-mockup {
+    display: flex;
+    width: 100%;
+    height: 70px;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--fg-rgb), 0.08);
+}
+
+.app-theme-mockup-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 30%;
+    padding: 7px 6px;
+    border-right: 1px solid rgba(127, 127, 127, 0.14);
+}
+
+.app-theme-mockup-logo {
+    width: 12px;
+    height: 9px;
+    margin-bottom: 2px;
+    border-radius: 3px;
+    background: var(--brand-red);
+}
+
+.app-theme-mockup-nav {
+    height: 6px;
+    border-radius: 3px;
+}
+
+.app-theme-mockup-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px;
+}
+
+.app-theme-mockup-search {
+    display: flex;
+    align-items: center;
+    height: 11px;
+    padding: 0 3px;
+    border-radius: 6px;
+    border: 1px solid rgba(127, 127, 127, 0.16);
+}
+
+.app-theme-mockup-accent {
+    width: 16px;
+    height: 5px;
+    border-radius: 3px;
+}
+
+.app-theme-mockup-tiles {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+}
+
+.app-theme-mockup-tile {
+    border-radius: 4px;
+    border: 1px solid rgba(127, 127, 127, 0.12);
+}
+
+.app-theme-meta {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 2px 2px;
+}
+
+.app-theme-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.app-theme-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+/* Research Browser sync switch */
+.appearance-sync-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 13px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.appearance-sync-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.appearance-sync-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.appearance-sync-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.appearance-switch-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.appearance-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 34px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: rgba(var(--fg-rgb), 0.18);
+    transition: background-color var(--transition-fast);
+}
+
+.appearance-switch::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform var(--transition-fast);
+}
+
+.appearance-switch-input:checked + .appearance-switch {
+    background: var(--accent);
+}
+
+.appearance-switch-input:checked + .appearance-switch::before {
+    transform: translateX(14px);
+}
+
+.appearance-switch-input:focus-visible + .appearance-switch {
+    outline: 2px solid rgba(var(--fg-rgb), 0.35);
+    outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+    .appearance-section-head {
+        flex-direction: column;
+    }
+}

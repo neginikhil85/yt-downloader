@@ -36,8 +36,8 @@
     height: 36px;
     padding: 0 14px;
     border-radius: var(--radius-full);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
+    background-color: rgba(var(--fg-rgb), 0.08);
     color: var(--text-primary);
     font-size: 12.5px;
     font-weight: 600;
@@ -49,14 +49,14 @@
 }
 
 .watch-pill-btn:hover {
-    background-color: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.24);
+    background-color: rgba(var(--fg-rgb), 0.15);
+    border-color: rgba(var(--fg-rgb), 0.24);
 }
 
 .watch-pill-btn.primary {
-    background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.26);
-    color: #ffffff;
+    background-color: rgba(var(--fg-rgb), 0.14);
+    border-color: rgba(var(--fg-rgb), 0.26);
+    color: var(--text-strong);
 }
 
 .watch-pill-btn.primary:hover {
@@ -82,7 +82,7 @@
     backdrop-filter: blur(18px);
     border: 1px solid var(--border-glass);
     border-radius: 14px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-elevated);
     padding: 12px;
     z-index: 60;
     animation: watchPopoverIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
@@ -98,10 +98,10 @@
     align-items: center;
     justify-content: space-between;
     padding: 2px 4px 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--fg-rgb), 0.08);
     font-size: 13px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text-strong);
 }
 
 .watch-dl-close-btn {
@@ -119,8 +119,8 @@
 }
 
 .watch-dl-close-btn:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+    background-color: rgba(var(--fg-rgb), 0.1);
+    color: var(--text-strong);
 }
 
 .watch-dl-options {
@@ -149,11 +149,11 @@
 }
 
 .watch-dl-option:hover {
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: rgba(var(--fg-rgb), 0.07);
 }
 
 .watch-dl-option.selected {
-    background-color: rgba(255, 255, 255, 0.11);
+    background-color: rgba(var(--fg-rgb), 0.11);
     border-color: rgba(255, 77, 77, 0.4);
 }
 
@@ -161,7 +161,7 @@
     width: 15px;
     height: 15px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.35);
+    border: 2px solid rgba(var(--fg-rgb), 0.35);
     flex-shrink: 0;
     position: relative;
 }
@@ -208,8 +208,8 @@
 
 /* Stream / File Details Description Box */
 .watch-details-card {
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: rgba(var(--fg-rgb), 0.05);
+    border: 1px solid rgba(var(--fg-rgb), 0.08);
     border-radius: 12px;
     padding: 12px 14px;
     display: flex;
@@ -229,7 +229,7 @@
     gap: 4px;
     padding: 3px 9px;
     border-radius: var(--radius-full);
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(var(--fg-rgb), 0.08);
     color: var(--text-primary);
     font-size: 11px;
     font-weight: 600;
@@ -237,7 +237,7 @@
 
 .watch-detail-chip.members {
     background-color: rgba(43, 166, 64, 0.16);
-    color: #4ade80;
+    color: var(--ink-success);
 }
 
 .watch-details-body {
@@ -265,7 +265,7 @@
 .watch-details-more-btn {
     border: none;
     background: transparent;
-    color: #ffffff;
+    color: var(--text-strong);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -309,7 +309,7 @@
 }
 
 .watch-strip-card:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: rgba(var(--fg-rgb), 0.05);
 }
 
 .watch-strip-thumb {
@@ -318,12 +318,12 @@
     aspect-ratio: 16 / 9;
     border-radius: 10px;
     overflow: hidden;
-    background-color: #141519;
+    background-color: var(--bg-thumb);
 }
 
 .watch-strip-thumb.is-local {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, rgba(var(--fg-rgb), 0.08), rgba(var(--fg-rgb), 0.03));
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
 }
 
 .watch-strip-thumb img {
@@ -339,7 +339,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(var(--fg-rgb), 0.72);
 }
 
 .watch-strip-title {
@@ -371,8 +371,8 @@
 .library-stat-pill {
     padding: 5px 12px;
     border-radius: var(--radius-full);
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(var(--fg-rgb), 0.06);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
     color: var(--text-secondary);
     font-size: 11.5px;
     font-weight: 500;
@@ -399,7 +399,7 @@
 }
 
 .library-media-card:hover {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: rgba(var(--fg-rgb), 0.04);
 }
 
 .library-thumb-tile {

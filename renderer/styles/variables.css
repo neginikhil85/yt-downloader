@@ -1,15 +1,22 @@
 :root {
+    /* Theme foundation: overlays tint with --fg-rgb so light themes flip them to dark ink */
+    --color-scheme: dark;
+    --fg-rgb: 255, 255, 255;
+    color-scheme: var(--color-scheme);
+
     --bg-base: #0c0d0e;
     --bg-sidebar: rgba(16, 17, 19, 0.95);
-    --bg-surface: rgba(255, 255, 255, 0.04);
-    --bg-surface-hover: rgba(255, 255, 255, 0.08);
-    --bg-surface-active: rgba(255, 255, 255, 0.12);
+    --bg-surface: rgba(var(--fg-rgb), 0.04);
+    --bg-surface-hover: rgba(var(--fg-rgb), 0.08);
+    --bg-surface-active: rgba(var(--fg-rgb), 0.12);
     --bg-card: rgba(22, 23, 26, 0.7);
     --bg-card-hover: rgba(28, 30, 34, 0.85);
     --bg-elevated: rgba(20, 21, 25, 0.96);
     --bg-popover: rgba(22, 23, 28, 0.96);
-    --surface-card: rgba(255, 255, 255, 0.035);
-    --surface-card-hover: rgba(255, 255, 255, 0.065);
+    --bg-inset: #0f1013;
+    --bg-thumb: #141519;
+    --surface-card: rgba(var(--fg-rgb), 0.035);
+    --surface-card-hover: rgba(var(--fg-rgb), 0.065);
 
     --brand-red: #ff0000;
     --brand-red-hover: #e60000;
@@ -24,15 +31,32 @@
     --success: #22c55e;
     --danger: #f87171;
 
+    /* Status text inks tuned per theme for contrast */
+    --ink-success: #4ade80;
+    --ink-danger: #f87171;
+    --ink-danger-soft: #fca5a5;
+    --ink-danger-pale: #ffd6d6;
+    --ink-info: #38bdf8;
+    --ink-info-soft: #60a5fa;
+    --ink-info-pale: #bfdbfe;
+
+    --text-strong: #ffffff;
     --text-primary: #f4f4f5;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
 
-    --border-subtle: rgba(255, 255, 255, 0.07);
-    --border-glass: rgba(255, 255, 255, 0.11);
-    --border-highlight: rgba(255, 255, 255, 0.12);
-    --pill-bg: rgba(255, 255, 255, 0.08);
-    --pill-bg-hover: rgba(255, 255, 255, 0.14);
+    --border-subtle: rgba(var(--fg-rgb), 0.07);
+    --border-glass: rgba(var(--fg-rgb), 0.11);
+    --border-highlight: rgba(var(--fg-rgb), 0.12);
+    --pill-bg: rgba(var(--fg-rgb), 0.08);
+    --pill-bg-hover: rgba(var(--fg-rgb), 0.14);
+
+    /* Native window controls overlay (Windows/Linux); must be 6-digit hex */
+    --titlebar-bg: #08090b;
+    --titlebar-symbol: #94a3b8;
+
+    --modal-backdrop: rgba(0, 0, 0, 0.72);
+    --shadow-elevated: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(var(--fg-rgb), 0.04);
 
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
     --font-display: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -66,6 +90,6 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline: 2px solid rgba(var(--fg-rgb), 0.35);
     outline-offset: 2px;
 }

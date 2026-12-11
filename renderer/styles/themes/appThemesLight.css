@@ -1,0 +1,95 @@
+/* ==========================================================================
+   YT Studio Pro — App-wide Light Themes (applied via <html data-app-theme>)
+   ========================================================================== */
+
+/* Shared light-mode inks, CTAs & elevation */
+:root[data-app-theme="paper-light"],
+:root[data-app-theme="mac-light"],
+:root[data-app-theme="nord-light"],
+:root[data-app-theme="warm-canvas"] {
+    --color-scheme: light;
+
+    --bg-elevated: rgba(255, 255, 255, 0.98);
+    --bg-popover: rgba(255, 255, 255, 0.98);
+    --bg-card: rgba(255, 255, 255, 0.9);
+    --bg-card-hover: #ffffff;
+
+    --cta-light-bg: #18181b;
+    --cta-light-hover: #27272a;
+    --cta-light-text: #ffffff;
+
+    --success: #16a34a;
+    --danger: #dc2626;
+    --ink-success: #15803d;
+    --ink-danger: #dc2626;
+    --ink-danger-soft: #b91c1c;
+    --ink-danger-pale: #991b1b;
+    --ink-info: #0369a1;
+    --ink-info-soft: #2563eb;
+    --ink-info-pale: #1d4ed8;
+
+    --titlebar-symbol: #475569;
+
+    --modal-backdrop: rgba(15, 23, 42, 0.32);
+    --shadow-elevated: 0 24px 60px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(var(--fg-rgb), 0.06);
+}
+
+/* 1. Pure Snow Light */
+:root[data-app-theme="paper-light"] {
+    --fg-rgb: 15, 23, 42;
+    --bg-base: #f8fafc;
+    --titlebar-bg: #f8fafc;
+    --bg-sidebar: rgba(237, 242, 247, 0.96);
+    --bg-inset: #f1f5f9;
+    --bg-thumb: #e2e8f0;
+    --accent: #2563eb;
+    --text-strong: #020617;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+}
+
+/* 2. macOS Platinum Light */
+:root[data-app-theme="mac-light"] {
+    --fg-rgb: 28, 28, 30;
+    --bg-base: #f5f5f7;
+    --titlebar-bg: #f5f5f7;
+    --bg-sidebar: rgba(232, 232, 237, 0.96);
+    --bg-inset: #f2f2f7;
+    --bg-thumb: #e5e5ea;
+    --accent: #007aff;
+    --text-strong: #000000;
+    --text-primary: #1c1c1e;
+    --text-secondary: #48484a;
+    --text-muted: #6e6e73;
+}
+
+/* 3. Arctic Frost Light */
+:root[data-app-theme="nord-light"] {
+    --fg-rgb: 16, 42, 67;
+    --bg-base: #f4f8fb;
+    --titlebar-bg: #f4f8fb;
+    --bg-sidebar: rgba(229, 238, 245, 0.96);
+    --bg-inset: #eaf2f8;
+    --bg-thumb: #d9e6f0;
+    --accent: #0284c7;
+    --text-strong: #061727;
+    --text-primary: #102a43;
+    --text-secondary: #334e68;
+    --text-muted: #627d98;
+}
+
+/* 4. Warm Ivory / Canvas */
+:root[data-app-theme="warm-canvas"] {
+    --fg-rgb: 44, 37, 32;
+    --bg-base: #faf7f2;
+    --titlebar-bg: #faf7f2;
+    --bg-sidebar: rgba(239, 232, 222, 0.96);
+    --bg-inset: #f5efe6;
+    --bg-thumb: #e9e0d3;
+    --accent: #d97706;
+    --text-strong: #1a1410;
+    --text-primary: #2c2520;
+    --text-secondary: #5c5047;
+    --text-muted: #857669;
+}
