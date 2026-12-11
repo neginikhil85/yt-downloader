@@ -10,7 +10,9 @@ const {
     sendClipboardToPeer,
     setProgressCallback,
     getLocalInfo,
-    getPortalInfo
+    getPortalInfo,
+    getDiagnostics,
+    openSettings
 } = require('../services/p2pShareService');
 const { getDiscoveredPeers } = require('../services/p2p/p2pDiscovery');
 const { compressToken, decompressToken } = require('../services/p2p/p2pTokenCodec');
@@ -48,6 +50,8 @@ function registerP2PIpc(getMainWindow) {
     );
     ipcMain.handle(IPC.p2p.COMPRESS_TOKEN, (event, obj) => compressToken(obj));
     ipcMain.handle(IPC.p2p.DECOMPRESS_TOKEN, (event, tokenStr) => decompressToken(tokenStr));
+    ipcMain.handle(IPC.p2p.GET_DIAGNOSTICS, () => getDiagnostics());
+    ipcMain.handle(IPC.p2p.OPEN_NETWORK_SETTINGS, (event, actionId) => openSettings(actionId));
 }
 
 module.exports = { registerP2PIpc };

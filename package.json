@@ -47,7 +47,14 @@
         "zip"
       ],
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "bruno uses the local network to discover nearby devices and transfer files directly over Wi-Fi.",
+        "NSBonjourServices": [
+          "_bruno-p2p._tcp",
+          "_bruno-p2p._udp"
+        ]
+      }
     },
     "dmg": {
       "title": "${productName} ${version}",

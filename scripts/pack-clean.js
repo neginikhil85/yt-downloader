@@ -79,7 +79,10 @@ function updateInfoPlist(plistPath, updates) {
         if (regex.test(content)) {
             content = content.replace(regex, `$1${value}$2`);
         } else {
-            content = content.replace('</dict>', `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
+            const closeIdx = content.lastIndexOf('</dict>');
+            if (closeIdx !== -1) {
+                content = content.slice(0, closeIdx) + `\t<key>${key}</key>\n\t<string>${value}</string>\n` + content.slice(closeIdx);
+            }
         }
     }
     fs.writeFileSync(plistPath, content, 'utf8');
@@ -283,7 +286,8 @@ async function packageMac(spinner = null) {
         CFBundleDisplayName: appName,
         CFBundleName: processName,
         CFBundleIdentifier: `com.${processName}.${appName}`,
-        CFBundleIconFile: 'icon.icns'
+        CFBundleIconFile: 'icon.icns',
+        NSLocalNetworkUsageDescription: `${appName} uses the local network to discover nearby devices and transfer files directly over Wi-Fi.`
     });
 
     // Rename and update Helper apps in Contents/Frameworks

@@ -26,13 +26,26 @@ export function initP2PShareManager() {
     const radarView = initP2PRadarView({
         onSelectPeer: (peerData) => {
             receiveController.startReceivePeer(peerData);
+        },
+        onRefreshDiagnostics: () => {
+            refreshDiagnostics();
         }
     });
+
+    async function refreshDiagnostics() {
+        if (window.electronAPI?.p2pGetDiagnostics) {
+            try {
+                const diag = await window.electronAPI.p2pGetDiagnostics();
+                radarView.renderDiagnostics(diag);
+            } catch (e) {}
+        }
+    }
 
     // Real-Time Event Listeners from Electron Main Process
     if (window.electronAPI) {
         window.electronAPI.onP2PPeersUpdated((peers) => {
             radarView.renderPeers(peers);
+            refreshDiagnostics();
         });
 
         window.electronAPI.onP2PSendProgress((data) => {
@@ -63,6 +76,7 @@ export function initP2PShareManager() {
                 radarView.renderPeers(peers);
             } catch (e) {}
         }
+        await refreshDiagnostics();
     }
 
     // Refresh when view-share tab is active

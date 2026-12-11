@@ -1,23 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { formatBytes } = require('./p2pUtils');
+const { formatBytes, sanitizeTransferFileName, resolveUniqueFilePath } = require('./p2pUtils');
 const { getDefaultSavePath } = require('../libraryService');
 const { renderMobilePortalHtml } = require('./mobilePortalTemplate');
 const { computeTelemetry } = require('./p2pPeerClient');
-
-function resolveUniqueFilePath(saveDir, initialFileName) {
-    let fileName = initialFileName;
-    let finalPath = path.join(saveDir, fileName);
-    let counter = 1;
-    const ext = path.extname(fileName);
-    const base = path.basename(fileName, ext);
-    while (fs.existsSync(finalPath)) {
-        fileName = `${base}_${counter}${ext}`;
-        finalPath = path.join(saveDir, fileName);
-        counter++;
-    }
-    return { fileName, finalPath };
-}
 
 function createP2PRoutesHandler({
     localPeerId,
@@ -29,6 +15,24 @@ function createP2PRoutesHandler({
     onReceiveProgress,
     onReceiveComplete
 }) {
+    let sendTracker = null;
+
+    function getOrCreateSendTracker(active, fallbackName, fallbackSize) {
+        const totalSize = active.file?.size || fallbackSize;
+        if (!sendTracker || sendTracker.code !== active.code) {
+            sendTracker = {
+                code: active.code,
+                fileName: active.file?.name || fallbackName,
+                totalBytes: totalSize,
+                bytesDelivered: 0,
+                lastReportTime: Date.now(),
+                lastReportBytes: 0,
+                completedSent: false
+            };
+        }
+        return sendTracker;
+    }
+
     function servePortal(res, urlObj) {
         const active = getActiveSend();
         const pin = urlObj.searchParams.get('pin') || active?.code || '';
@@ -38,8 +42,14 @@ function createP2PRoutesHandler({
     }
 
     function serveInfo(res) {
+        const active = getActiveSend();
+        const activeSummary = active ? {
+            code: active.code,
+            token: active.token,
+            file: active.file
+        } : null;
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ peerId: localPeerId, name: localDeviceName, activeSend: getActiveSend() }));
+        res.end(JSON.stringify({ peerId: localPeerId, name: localDeviceName, activeSend: activeSummary }));
     }
 
     function serveProbe(res, urlObj) {
@@ -64,8 +74,13 @@ function createP2PRoutesHandler({
             return;
         }
 
-        const filePath = active.filePath;
-        if (!fs.existsSync(filePath)) {
+        const fileIndex = Math.max(0, parseInt(urlObj.searchParams.get('index') || '0', 10) || 0);
+        const fileEntry = Array.isArray(active.files) && active.files[fileIndex]
+            ? active.files[fileIndex]
+            : { filePath: active.filePath };
+
+        const filePath = fileEntry?.filePath;
+        if (!filePath || !fs.existsSync(filePath)) {
             res.writeHead(404, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'File no longer exists on sender machine' }));
             return;
@@ -74,54 +89,89 @@ function createP2PRoutesHandler({
         const fileSize = fs.statSync(filePath).size;
         const fileName = path.basename(filePath);
         let start = 0;
-        let end = fileSize - 1;
+        let end = Math.max(0, fileSize - 1);
 
-        if (req.headers.range) {
+        if (req.headers.range && fileSize > 0) {
             const parts = req.headers.range.replace(/bytes=/, '').split('-');
-            start = parseInt(parts[0], 10);
-            if (parts[1]) end = parseInt(parts[1], 10);
+            start = parts[0] ? parseInt(parts[0], 10) : 0;
+            end = parts[1] ? parseInt(parts[1], 10) : (fileSize - 1);
+            if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || end >= fileSize || start > end) {
+                res.writeHead(416, { 'Content-Range': `bytes */${fileSize}` });
+                res.end();
+                return;
+            }
         }
 
-        const chunkSize = (end - start) + 1;
-        const isPartial = start > 0 || end < (fileSize - 1);
+        const chunkSize = fileSize === 0 ? 0 : (end - start) + 1;
+        const isPartial = fileSize > 0 && (start > 0 || end < (fileSize - 1));
         const headers = {
             'Content-Type': 'application/octet-stream',
             'Content-Length': chunkSize,
             'Accept-Ranges': 'bytes',
-            'Content-Disposition': `attachment; filename="${encodeURIComponent(fileName)}"`,
+            'Content-Disposition': `attachment; filename="${fileName.replace(/["\r\n]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
             'X-File-Name': encodeURIComponent(fileName),
             'X-File-Size': String(fileSize)
         };
         if (isPartial) headers['Content-Range'] = `bytes ${start}-${end}/${fileSize}`;
 
+        if (req.method === 'HEAD') {
+            res.writeHead(200, headers);
+            res.end();
+            return;
+        }
+
+        if (res.socket && res.socket.setNoDelay) res.socket.setNoDelay(true);
         res.writeHead(isPartial ? 206 : 200, headers);
         activeHttpResponses.add(res);
 
-        let sentBytes = start;
-        let lastReportTime = Date.now();
-        let lastReportBytes = start;
+        if (fileSize === 0) {
+            res.end();
+            activeHttpResponses.delete(res);
+            onSendComplete({ fileName, fileSize: 0, formattedSize: '0 B' });
+            return;
+        }
+
+        const tracker = getOrCreateSendTracker(active, fileName, fileSize);
+        let streamCompleted = false;
 
         res.on('finish', () => {
             activeHttpResponses.delete(res);
-            if (sentBytes >= fileSize) {
-                onSendComplete({ fileName, fileSize, formattedSize: formatBytes(fileSize) });
+            if (!streamCompleted) return;
+            if (!tracker.completedSent && tracker.bytesDelivered >= tracker.totalBytes) {
+                tracker.completedSent = true;
+                onSendComplete({
+                    fileName: tracker.fileName,
+                    fileSize: tracker.totalBytes,
+                    formattedSize: formatBytes(tracker.totalBytes)
+                });
             }
         });
         res.on('close', () => activeHttpResponses.delete(res));
 
-        const fileStream = fs.createReadStream(filePath, { start, end, highWaterMark: 2 * 1024 * 1024 });
+        const fileStream = fs.createReadStream(filePath, { start, end, highWaterMark: 4 * 1024 * 1024 });
         fileStream.on('data', (chunk) => {
-            sentBytes += chunk.length;
+            tracker.bytesDelivered += chunk.length;
             const now = Date.now();
-            if (now - lastReportTime >= 300 || sentBytes === fileSize) {
+            if (now - tracker.lastReportTime >= 250 || tracker.bytesDelivered >= tracker.totalBytes) {
                 const { speedMBps, progress, etaSeconds } = computeTelemetry(
-                    sentBytes, lastReportBytes, fileSize, (now - lastReportTime) / 1000
+                    Math.min(tracker.bytesDelivered, tracker.totalBytes),
+                    tracker.lastReportBytes,
+                    tracker.totalBytes,
+                    (now - tracker.lastReportTime) / 1000
                 );
-                onSendProgress({ sentBytes, totalBytes: fileSize, progress, speedMBps, etaSeconds, fileName });
-                lastReportTime = now;
-                lastReportBytes = sentBytes;
+                onSendProgress({
+                    sentBytes: Math.min(tracker.bytesDelivered, tracker.totalBytes),
+                    totalBytes: tracker.totalBytes,
+                    progress: Math.min(100, progress),
+                    speedMBps,
+                    etaSeconds,
+                    fileName: tracker.fileName
+                });
+                tracker.lastReportTime = now;
+                tracker.lastReportBytes = tracker.bytesDelivered;
             }
         });
+        fileStream.on('end', () => { streamCompleted = true; });
         fileStream.on('error', (err) => {
             console.error('[P2P HTTP Stream] Error reading file:', err);
             activeHttpResponses.delete(res);
@@ -137,7 +187,7 @@ function createP2PRoutesHandler({
 
     function handleUpload(req, res, urlObj) {
         const rawName = req.headers['x-file-name'] || urlObj.searchParams.get('name') || 'mobile_upload_file';
-        const cleanName = decodeURIComponent(rawName).replace(/[/\\]/g, '_');
+        const cleanName = sanitizeTransferFileName(rawName, 'mobile_upload_file');
         const totalBytes = parseInt(req.headers['content-length'] || req.headers['x-file-size'] || '0', 10);
 
         const saveDir = getDefaultSavePath();
@@ -149,12 +199,30 @@ function createP2PRoutesHandler({
         let receivedBytes = 0;
         let lastReportTime = Date.now();
         let lastReportBytes = 0;
+        let failed = false;
+
+        writeStream.on('error', (err) => {
+            if (failed) return;
+            failed = true;
+            req.destroy();
+            try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (e) {}
+            if (!res.headersSent) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        });
 
         req.on('data', (chunk) => {
+            if (failed) return;
             receivedBytes += chunk.length;
-            writeStream.write(chunk);
+            if (!writeStream.write(chunk)) {
+                req.pause();
+                writeStream.once('drain', () => {
+                    if (!failed) req.resume();
+                });
+            }
             const now = Date.now();
-            if (now - lastReportTime >= 300 || (totalBytes > 0 && receivedBytes === totalBytes)) {
+            if (now - lastReportTime >= 250 || (totalBytes > 0 && receivedBytes === totalBytes)) {
                 const { speedMBps, progress, etaSeconds } = computeTelemetry(
                     receivedBytes, lastReportBytes, totalBytes, (now - lastReportTime) / 1000
                 );
@@ -172,14 +240,18 @@ function createP2PRoutesHandler({
         });
 
         req.on('end', () => {
+            if (failed) return;
             writeStream.end(() => {
+                if (failed) return;
                 try {
-                    if (fs.existsSync(finalPath)) fs.unlinkSync(finalPath);
-                    fs.renameSync(partPath, finalPath);
+                    const target = fs.existsSync(finalPath)
+                        ? resolveUniqueFilePath(saveDir, fileName)
+                        : { fileName, finalPath };
+                    fs.renameSync(partPath, target.finalPath);
                     const result = {
                         success: true,
-                        fileName,
-                        filePath: finalPath,
+                        fileName: target.fileName,
+                        filePath: target.finalPath,
                         fileSize: receivedBytes,
                         formattedSize: formatBytes(receivedBytes)
                     };
@@ -187,17 +259,23 @@ function createP2PRoutesHandler({
                     res.writeHead(200, { 'Content-Type': 'application/json' });
                     res.end(JSON.stringify(result));
                 } catch (err) {
-                    res.writeHead(500, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ error: err.message }));
+                    if (!res.headersSent) {
+                        res.writeHead(500, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ error: err.message }));
+                    }
                 }
             });
         });
 
         req.on('error', (err) => {
+            if (failed) return;
+            failed = true;
             writeStream.destroy();
             try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (e) {}
-            res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: err.message }));
+            if (!res.headersSent) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err.message }));
+            }
         });
     }
 

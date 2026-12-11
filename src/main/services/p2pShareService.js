@@ -8,8 +8,10 @@ const path = require('path');
 const http = require('http');
 const { localPeerId, localDeviceName, generateTransferCode, getLocalIpAddresses, getPrimaryIp, formatBytes } = require('./p2p/p2pUtils');
 const { encodeSessionToken, decodeSessionToken, compressToken, decompressToken } = require('./p2p/p2pTokenCodec');
-const { startDiscoverySocket, broadcastDiscovery, stopDiscoverySocket, getDiscoveredPeers, findPeerByTransferCode } = require('./p2p/p2pDiscovery');
+const { startDiscoverySocket, broadcastDiscovery, stopDiscoverySocket, getDiscoveredPeers, getDiscoveryState, findPeerByTransferCode } = require('./p2p/p2pDiscovery');
+const { getNetworkDiagnostics, openNetworkSettings } = require('./p2p/network/networkDiagnostics');
 const { startHttpServer, abortActiveStreams, getHttpPort, stopHttpServer, downloadFileFromPeer } = require('./p2p/p2pHttpServer');
+const { abortActiveReceives } = require('./p2p/p2pPeerClient');
 const { generateQrSvg } = require('./p2p/qrCodeGenerator');
 const { getDefaultSavePath } = require('./libraryService');
 
@@ -81,24 +83,59 @@ async function getPortalInfo(pin) {
 }
 
 /**
- * Starts sharing a local file and generates a unified compressed token + QR Code
+ * Starts sharing one or more local files and generates a unified compressed token + QR Code
  */
-async function startSendSession(filePath) {
-    if (!fs.existsSync(filePath)) {
-        return { success: false, error: 'File does not exist' };
+async function startSendSession(filePathsInput) {
+    const inputPaths = (Array.isArray(filePathsInput) ? filePathsInput : [filePathsInput])
+        .filter((p) => typeof p === 'string' && p.trim().length > 0);
+
+    if (inputPaths.length === 0) {
+        return { success: false, error: 'No files selected' };
     }
 
-    const stat = fs.statSync(filePath);
-    const fileName = path.basename(filePath);
+    const files = [];
+    for (let i = 0; i < inputPaths.length; i++) {
+        const fp = inputPaths[i];
+        if (!fs.existsSync(fp)) {
+            return { success: false, error: `File does not exist: ${path.basename(fp)}` };
+        }
+        const stat = fs.statSync(fp);
+        if (!stat.isFile()) continue;
+        files.push({
+            index: files.length,
+            filePath: fp,
+            name: path.basename(fp),
+            size: stat.size,
+            formattedSize: formatBytes(stat.size)
+        });
+    }
+
+    if (files.length === 0) {
+        return { success: false, error: 'Selected item is not a valid file' };
+    }
+
     const code = generateTransferCode();
     const port = getHttpPort();
     const lanIps = getLocalIpAddresses();
     const primaryIp = getPrimaryIp();
+    const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+    const displayName = files.length === 1
+        ? files[0].name
+        : `${files.length} files (${files[0].name} + ${files.length - 1} more)`;
+
+    const publicItems = files.map(({ index, name, size, formattedSize }) => ({
+        index,
+        name,
+        size,
+        formattedSize
+    }));
 
     const fileMeta = {
-        name: fileName,
-        size: stat.size,
-        formattedSize: formatBytes(stat.size)
+        name: displayName,
+        size: totalSize,
+        formattedSize: formatBytes(totalSize),
+        count: files.length,
+        items: publicItems
     };
 
     const token = encodeSessionToken({
@@ -111,7 +148,8 @@ async function startSendSession(filePath) {
     currentSendSession = {
         code,
         token,
-        filePath,
+        filePath: files[0].filePath,
+        files,
         file: fileMeta,
         lanIps,
         port,
@@ -124,9 +162,11 @@ async function startSendSession(filePath) {
         getActiveSend: () => ({
             code,
             token,
-            name: fileName,
-            size: stat.size,
-            formattedSize: formatBytes(stat.size)
+            name: fileMeta.name,
+            size: fileMeta.size,
+            formattedSize: fileMeta.formattedSize,
+            count: fileMeta.count,
+            items: fileMeta.items
         })
     });
 
@@ -182,10 +222,7 @@ function inspectToken(tokenStr) {
     }
 }
 
-/**
- * Tests an IP address to see if sender is reachable
- */
-function probePeerIp(ip, port, code, timeoutMs = 400) {
+function fetchProbeDetails(ip, port, code, timeoutMs = 600) {
     return new Promise((resolve) => {
         const req = http.get(`http://${ip}:${port}/api/p2p/probe?code=${encodeURIComponent(code)}`, { timeout: timeoutMs }, (res) => {
             if (res.statusCode === 200) {
@@ -195,27 +232,28 @@ function probePeerIp(ip, port, code, timeoutMs = 400) {
                     try {
                         const json = JSON.parse(body);
                         if (json.match) {
-                            resolve(true);
+                            resolve({ ok: true, file: json.file || null });
                             return;
                         }
                     } catch (e) {}
-                    resolve(false);
+                    resolve(null);
                 });
             } else {
-                resolve(false);
+                res.resume();
+                resolve(null);
             }
         });
 
-        req.on('error', () => resolve(false));
+        req.on('error', () => resolve(null));
         req.on('timeout', () => {
             req.destroy();
-            resolve(false);
+            resolve(null);
         });
     });
 }
 
 /**
- * Connects and receives a file using a unified token or peer options
+ * Connects and receives one or more files using a unified token, PIN, or peer options
  */
 async function receiveByCodeOrPeer(params = {}) {
     const { token, code, ip, port, targetDir = getDefaultSavePath() } = params;
@@ -223,6 +261,7 @@ async function receiveByCodeOrPeer(params = {}) {
     let targetIp = ip;
     let targetPort = port || 9876;
     let transferCode = code;
+    let fileItems = null;
 
     // 1. If token is provided, decode and resolve route
     if (token) {
@@ -235,13 +274,14 @@ async function receiveByCodeOrPeer(params = {}) {
             if (decoded.lanIps && decoded.lanIps.length > 0) {
                 const results = await Promise.all(
                     decoded.lanIps.map(async (lanIp) => {
-                        const ok = await probePeerIp(lanIp, targetPort, transferCode, 500);
-                        return ok ? lanIp : null;
+                        const res = await fetchProbeDetails(lanIp, targetPort, transferCode, 600);
+                        return res ? { lanIp, file: res.file } : null;
                     })
                 );
-                const foundIp = results.find(r => r !== null);
-                if (foundIp) {
-                    targetIp = foundIp;
+                const hit = results.find((r) => r !== null);
+                if (hit) {
+                    targetIp = hit.lanIp;
+                    fileItems = hit.file?.items || null;
                 }
             }
 
@@ -260,10 +300,11 @@ async function receiveByCodeOrPeer(params = {}) {
 
     // 2. If short code was provided (legacy or radar peer click), search subnet
     if (!targetIp && transferCode) {
-        const found = await findPeerByTransferCode(transferCode);
+        const found = await findPeerByTransferCode(transferCode, getHttpPort);
         if (found) {
             targetIp = found.ip;
             targetPort = found.port || 9876;
+            fileItems = found.file?.items || null;
         }
     }
 
@@ -274,11 +315,20 @@ async function receiveByCodeOrPeer(params = {}) {
         };
     }
 
+    // Ensure multi-file items metadata is fetched when connecting directly by IP/peer tap
+    if (!fileItems && transferCode) {
+        const probeInfo = await fetchProbeDetails(targetIp, targetPort, transferCode, 1000);
+        if (probeInfo?.file?.items) {
+            fileItems = probeInfo.file.items;
+        }
+    }
+
     try {
         const result = await downloadFileFromPeer({
             ip: targetIp,
             port: targetPort,
             code: transferCode,
+            items: fileItems,
             targetDir,
             onProgress: (data) => notifyRenderer('p2p:receive-progress', data),
             onComplete: (data) => notifyRenderer('p2p:receive-complete', data),
@@ -313,6 +363,7 @@ function setProgressCallback(cb) {
 }
 
 function cancelReceiving() {
+    abortActiveReceives();
     return { success: true };
 }
 
@@ -329,6 +380,8 @@ module.exports = {
     inspectToken,
     getLocalP2PInfo,
     getPortalInfo,
+    getDiagnostics: () => getNetworkDiagnostics({ getHttpPort, getDiscoveryState }),
+    openSettings: (actionId) => openNetworkSettings(actionId, { getHttpPort }),
     setProgressCallback,
     cancelReceiving,
     sendClipboardToPeer,

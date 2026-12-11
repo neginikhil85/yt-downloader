@@ -1179,16 +1179,16 @@
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                                     </div>
                                     <div class="ds-drop-text">
-                                        <h3>Drop a file here to share</h3>
-                                        <p>Any video, audio track, or document from your computer</p>
+                                        <h3>Drop files here to share</h3>
+                                        <p>One or multiple videos, photos, audio tracks, or documents</p>
                                     </div>
                                     <div class="ds-drop-actions-row">
                                         <button class="ds-btn-primary" id="btn-toffee-browse" type="button">
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                                            <span>Select File</span>
+                                            <span>Select Files</span>
                                         </button>
                                     </div>
-                                    <input type="file" id="toffee-file-input" style="display: none;" />
+                                    <input type="file" id="toffee-file-input" multiple style="display: none;" />
                                 </div>
 
                                 <div class="ds-receive-box">
@@ -1305,6 +1305,8 @@
                                     <h4 class="ds-nearby-title">Nearby Devices</h4>
                                     <span class="ds-counter-badge" id="ds-peers-count">0 found</span>
                                 </div>
+
+                                <div id="ds-network-banner" class="ds-network-banner" style="display: none;"></div>
 
                                 <div class="ds-peers-list-wrap" id="toffee-peers-list">
                                     <!-- Populated by p2pRadarView.js -->
@@ -1572,7 +1574,7 @@
                 <div class="ds-modal-qr-box" id="ds-idle-qr-svg"></div>
                 <div class="ds-modal-qr-info">
                     <p class="ds-modal-qr-lead">Scan with iPhone or Android camera</p>
-                    <p class="ds-modal-qr-desc">Open the direct share portal in your mobile browser to download files or upload photos directly to this computer.</p>
+                    <p class="ds-modal-qr-desc">Open the direct share portal in your mobile browser to download files or upload photos directly to this computer. Keep both devices on the same Wi-Fi and tap Allow if asked for Local Network access.</p>
                     <div class="ds-modal-url-box">
                         <span class="ds-modal-url-label">Or open in mobile browser:</span>
                         <span class="ds-qr-url-badge" id="ds-idle-qr-url">http://192.168.1.x:9876/</span>

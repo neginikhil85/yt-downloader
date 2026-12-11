@@ -113,16 +113,19 @@ export function initP2PSendController(options = {}) {
             e.preventDefault();
             dropzone.classList.remove('dragover');
             if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                const droppedFile = e.dataTransfer.files[0];
-                let resolvedPath = '';
-                if (window.electronAPI && window.electronAPI.getFilePath) {
-                    resolvedPath = window.electronAPI.getFilePath(droppedFile);
+                const resolvedPaths = [];
+                for (const droppedFile of Array.from(e.dataTransfer.files)) {
+                    let resolvedPath = '';
+                    if (window.electronAPI && window.electronAPI.getFilePath) {
+                        resolvedPath = window.electronAPI.getFilePath(droppedFile);
+                    }
+                    if (!resolvedPath && droppedFile.path) {
+                        resolvedPath = droppedFile.path;
+                    }
+                    if (resolvedPath) resolvedPaths.push(resolvedPath);
                 }
-                if (!resolvedPath && droppedFile.path) {
-                    resolvedPath = droppedFile.path;
-                }
-                if (resolvedPath) {
-                    await handleStartSendPath(resolvedPath);
+                if (resolvedPaths.length > 0) {
+                    await handleStartSendPath(resolvedPaths.length === 1 ? resolvedPaths[0] : resolvedPaths);
                 }
             }
         });
@@ -131,9 +134,9 @@ export function initP2PSendController(options = {}) {
     async function triggerNativeFilePicker() {
         if (window.electronAPI && window.electronAPI.selectFileToSend) {
             try {
-                const selectedPath = await window.electronAPI.selectFileToSend();
-                if (selectedPath) {
-                    await handleStartSendPath(selectedPath);
+                const selected = await window.electronAPI.selectFileToSend();
+                if (selected && (!Array.isArray(selected) || selected.length > 0)) {
+                    await handleStartSendPath(selected);
                 }
             } catch (err) {
                 console.error('File selection error:', err);
@@ -141,11 +144,11 @@ export function initP2PSendController(options = {}) {
         }
     }
 
-    async function handleStartSendPath(filePath) {
-        if (!filePath || !window.electronAPI) return;
+    async function handleStartSendPath(filePaths) {
+        if (!filePaths || !window.electronAPI) return;
 
         try {
-            const res = await window.electronAPI.p2pStartSend(filePath);
+            const res = await window.electronAPI.p2pStartSend(filePaths);
             if (!res.success) {
                 alert(`Could not start sharing: ${res.error}`);
                 return;

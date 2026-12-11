@@ -84,6 +84,8 @@
         "CANCEL_RECEIVE": "p2p-cancel-receive",
         "SEND_CLIPBOARD": "p2p-send-clipboard",
         "COMPRESS_TOKEN": "p2p-compress-token",
-        "DECOMPRESS_TOKEN": "p2p-decompress-token"
+        "DECOMPRESS_TOKEN": "p2p-decompress-token",
+        "GET_DIAGNOSTICS": "p2p-get-diagnostics",
+        "OPEN_NETWORK_SETTINGS": "p2p-open-network-settings"
     }
 }

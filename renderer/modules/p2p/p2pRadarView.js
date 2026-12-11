@@ -68,17 +68,55 @@ function buildPeerRowMarkup(peer) {
 }
 
 export function initP2PRadarView(options = {}) {
-    const { onSelectPeer = () => {} } = options;
+    const { onSelectPeer = () => {}, onRefreshDiagnostics = () => {} } = options;
     const peersList = document.getElementById('toffee-peers-list');
     const countEl = document.getElementById('ds-peers-count');
+    const bannerEl = document.getElementById('ds-network-banner');
 
     let localInfo = null;
     let lastRenderedHash = '';
+    let lastBannerHash = '';
 
     if (window.electronAPI?.p2pGetLocalInfo) {
         window.electronAPI.p2pGetLocalInfo().then((info) => {
             localInfo = info;
         }).catch(() => {});
+    }
+
+    function renderDiagnostics(diag) {
+        if (!bannerEl) return;
+        const issue = diag?.issues?.[0] || null;
+        const hash = issue ? JSON.stringify(issue) : '';
+        if (hash === lastBannerHash) return;
+        lastBannerHash = hash;
+
+        if (!issue) {
+            bannerEl.style.display = 'none';
+            bannerEl.innerHTML = '';
+            return;
+        }
+
+        bannerEl.classList.toggle('is-error', issue.severity === 'error');
+        bannerEl.style.display = 'flex';
+        bannerEl.innerHTML = `
+            <div class="ds-network-banner-title">${escapeHtml(issue.title)}</div>
+            <div class="ds-network-banner-msg">${escapeHtml(issue.message)}</div>
+            ${issue.actionLabel ? `
+                <div class="ds-network-banner-actions">
+                    <button type="button" class="ds-network-banner-btn" id="btn-ds-network-action">${escapeHtml(issue.actionLabel)}</button>
+                </div>
+            ` : ''}
+        `;
+
+        const actionBtn = document.getElementById('btn-ds-network-action');
+        if (actionBtn && issue.actionId) {
+            actionBtn.addEventListener('click', async () => {
+                if (window.electronAPI?.p2pOpenNetworkSettings) {
+                    await window.electronAPI.p2pOpenNetworkSettings(issue.actionId);
+                    setTimeout(() => onRefreshDiagnostics(), 1500);
+                }
+            });
+        }
     }
 
     function renderPeers(rawPeers) {
@@ -116,5 +154,5 @@ export function initP2PRadarView(options = {}) {
         });
     }
 
-    return { renderPeers };
+    return { renderPeers, renderDiagnostics };
 }

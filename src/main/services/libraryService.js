@@ -79,16 +79,16 @@ function getLibraryFiles(dirPath) {
 }
 
 /**
- * Opens native file selection dialog to select a file for direct P2P sharing
+ * Opens native file selection dialog to select one or more files for direct P2P sharing
  */
 async function selectFileToSend(browserWindow) {
     const result = await dialog.showOpenDialog(browserWindow, {
-        title: 'Select File to Send',
-        buttonLabel: 'Select File',
-        properties: ['openFile']
+        title: 'Select File(s) to Send',
+        buttonLabel: 'Select',
+        properties: ['openFile', 'multiSelections']
     });
     if (!result.canceled && result.filePaths.length > 0) {
-        return result.filePaths[0];
+        return result.filePaths;
     }
     return null;
 }

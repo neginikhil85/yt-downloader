@@ -141,8 +141,50 @@ function buildPortalCss() {
     `;
 }
 
-function buildActiveFileSection({ fileName, fileSize, deviceName, code }) {
-    const label = fileSize ? `Download File (${escapeHtml(fileSize)})` : 'Download File';
+function buildActiveFileSection({ fileName, fileSize, deviceName, code, items }) {
+    const fileItems = Array.isArray(items) && items.length > 0
+        ? items
+        : [{ index: 0, name: fileName, formattedSize: fileSize }];
+
+    if (fileItems.length === 1) {
+        const single = fileItems[0];
+        const label = single.formattedSize ? `Download File (${escapeHtml(single.formattedSize)})` : 'Download File';
+        return `
+        <section class="ds-card">
+            <div class="ds-file-row">
+                <div class="ds-file-meta-row">
+                    <div class="ds-file-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
+                    </div>
+                    <div class="ds-file-meta-text">
+                        <div class="ds-file-meta-name">${escapeHtml(single.name)}</div>
+                        <div class="ds-file-meta-size">${escapeHtml(single.formattedSize || '')}${single.formattedSize ? ' • ' : ''}Ready from ${escapeHtml(deviceName)}</div>
+                    </div>
+                </div>
+                <a href="/api/p2p/download?code=${encodeURIComponent(code)}&index=0" class="ds-btn-primary" download="${escapeHtml(single.name)}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                    <span>${label}</span>
+                </a>
+            </div>
+        </section>
+        `;
+    }
+
+    const rowsHtml = fileItems.map((item, idx) => {
+        const itemIdx = typeof item.index === 'number' ? item.index : idx;
+        return `
+            <div class="ds-file-row" style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06);">
+                <div class="ds-file-meta-row">
+                    <div class="ds-file-meta-text">
+                        <div class="ds-file-meta-name">${escapeHtml(item.name)}</div>
+                        <div class="ds-file-meta-size">${escapeHtml(item.formattedSize || '')}</div>
+                    </div>
+                </div>
+                <a href="/api/p2p/download?code=${encodeURIComponent(code)}&index=${itemIdx}" class="ds-btn-pill mobile-batch-dl" download="${escapeHtml(item.name)}">Download</a>
+            </div>
+        `;
+    }).join('');
+
     return `
         <section class="ds-card">
             <div class="ds-file-row">
@@ -151,15 +193,13 @@ function buildActiveFileSection({ fileName, fileSize, deviceName, code }) {
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
                     </div>
                     <div class="ds-file-meta-text">
-                        <div class="ds-file-meta-name">${escapeHtml(fileName)}</div>
-                        <div class="ds-file-meta-size">${escapeHtml(fileSize)}${fileSize ? ' • ' : ''}Ready from ${escapeHtml(deviceName)}</div>
+                        <div class="ds-file-meta-name">${fileItems.length} Files Ready (${escapeHtml(fileSize)})</div>
+                        <div class="ds-file-meta-size">Shared from ${escapeHtml(deviceName)}</div>
                     </div>
                 </div>
-                <a href="/api/p2p/download?code=${encodeURIComponent(code)}" class="ds-btn-primary" download="${escapeHtml(fileName)}">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
-                    <span>${label}</span>
-                </a>
+                <button type="button" class="ds-btn-primary" onclick="downloadAllBatchFiles()">Download All (${fileItems.length})</button>
             </div>
+            <div style="display:flex; flex-direction:column; margin-top:4px;">${rowsHtml}</div>
         </section>
     `;
 }
@@ -168,6 +208,7 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
     const hasFile = !!(activeSend && activeSend.file);
     const fileName = hasFile ? (activeSend.file.name || 'File') : '';
     const fileSize = hasFile ? (activeSend.file.formattedSize || '') : '';
+    const items = hasFile ? activeSend.file.items : null;
     const code = activeSend ? activeSend.code : pin;
 
     const uploadBtnClass = hasFile ? 'ds-btn-pill' : 'ds-btn-primary';
@@ -191,7 +232,7 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
         </header>
 
         <main class="ds-workspace">
-            ${hasFile ? buildActiveFileSection({ fileName, fileSize, deviceName, code }) : ''}
+            ${hasFile ? buildActiveFileSection({ fileName, fileSize, deviceName, code, items }) : ''}
 
             <section class="ds-card">
                 <div class="ds-drop-zone" id="mobile-dropzone" onclick="document.getElementById('mobile-file-input').click();">
@@ -200,13 +241,13 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
                     </div>
                     <div class="ds-drop-text">
                         <h3>Send Photos or Files to ${escapeHtml(deviceName)}</h3>
-                        <p>Choose media or drag and drop files directly over Wi-Fi</p>
+                        <p>Choose one or multiple files directly over Wi-Fi</p>
                     </div>
                     <button type="button" class="${uploadBtnClass}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                        <span>Choose File</span>
+                        <span>Choose Files</span>
                     </button>
-                    <input type="file" id="mobile-file-input" style="display: none;" onchange="handleMobileUpload(event)" />
+                    <input type="file" id="mobile-file-input" multiple style="display: none;" onchange="handleMobileUpload(event)" />
                 </div>
 
                 <div class="ds-progress-box" id="upload-progress-wrap">
@@ -240,56 +281,79 @@ function renderMobilePortalHtml({ deviceName, activeSend, pin }) {
             dropzoneEl.addEventListener('drop', (e) => {
                 e.preventDefault();
                 dropzoneEl.classList.remove('drag-over');
-                if (e.dataTransfer?.files?.length) uploadSelectedFile(e.dataTransfer.files[0]);
+                if (e.dataTransfer?.files?.length) uploadFileQueue(Array.from(e.dataTransfer.files));
             });
         }
 
         function handleMobileUpload(event) {
             const files = event.target.files;
             if (!files || files.length === 0) return;
-            uploadSelectedFile(files[0], () => { event.target.value = ''; });
+            uploadFileQueue(Array.from(files), () => { event.target.value = ''; });
         }
 
-        function uploadSelectedFile(file, onReset) {
+        function uploadSingleFile(file, labelPrefix) {
+            return new Promise((resolve, reject) => {
+                const progressBar = document.getElementById('upload-progress-bar');
+                const filenameEl = document.getElementById('upload-filename');
+                const percentEl = document.getElementById('upload-percent');
+
+                filenameEl.textContent = labelPrefix + file.name;
+                progressBar.style.width = '0%';
+                percentEl.textContent = '0%';
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/p2p/upload?name=' + encodeURIComponent(file.name), true);
+                xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+                xhr.setRequestHeader('X-File-Size', file.size);
+
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        const percent = Math.round((e.loaded / e.total) * 100);
+                        progressBar.style.width = percent + '%';
+                        percentEl.textContent = percent + '%';
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status === 200) resolve();
+                    else reject(new Error(xhr.responseText || 'Upload failed'));
+                };
+                xhr.onerror = () => reject(new Error('Connection error while sending file'));
+                xhr.send(file);
+            });
+        }
+
+        async function uploadFileQueue(fileList, onReset) {
             const progressWrap = document.getElementById('upload-progress-wrap');
-            const progressBar = document.getElementById('upload-progress-bar');
-            const filenameEl = document.getElementById('upload-filename');
-            const percentEl = document.getElementById('upload-percent');
             const successBox = document.getElementById('upload-success-box');
 
             dropzoneEl.style.display = 'none';
             successBox.style.display = 'none';
             progressWrap.style.display = 'flex';
-            filenameEl.textContent = file.name;
 
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', '/api/p2p/upload?name=' + encodeURIComponent(file.name), true);
-            xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
-            xhr.setRequestHeader('X-File-Size', file.size);
-
-            xhr.upload.onprogress = (e) => {
-                if (e.lengthComputable) {
-                    const percent = Math.round((e.loaded / e.total) * 100);
-                    progressBar.style.width = percent + '%';
-                    percentEl.textContent = percent + '%';
+            try {
+                for (let i = 0; i < fileList.length; i++) {
+                    const prefix = fileList.length > 1 ? '[' + (i + 1) + '/' + fileList.length + '] ' : '';
+                    await uploadSingleFile(fileList[i], prefix);
                 }
-            };
-            xhr.onload = () => {
                 progressWrap.style.display = 'none';
-                if (xhr.status === 200) {
-                    successBox.style.display = 'block';
-                    setTimeout(() => { dropzoneEl.style.display = 'flex'; if (onReset) onReset(); }, 4000);
-                } else {
-                    alert('Upload failed: ' + xhr.responseText);
-                    dropzoneEl.style.display = 'flex';
-                }
-            };
-            xhr.onerror = () => {
+                successBox.textContent = fileList.length > 1
+                    ? '✓ ' + fileList.length + ' files received and saved to computer'
+                    : '✓ File received and saved to computer';
+                successBox.style.display = 'block';
+                setTimeout(() => { dropzoneEl.style.display = 'flex'; if (onReset) onReset(); }, 4000);
+            } catch (err) {
                 progressWrap.style.display = 'none';
                 dropzoneEl.style.display = 'flex';
-                alert('Connection error while sending file');
-            };
-            xhr.send(file);
+                if (onReset) onReset();
+                alert('Upload failed: ' + err.message);
+            }
+        }
+
+        function downloadAllBatchFiles() {
+            const links = Array.from(document.querySelectorAll('.mobile-batch-dl'));
+            links.forEach((link, idx) => {
+                setTimeout(() => { link.click(); }, idx * 450);
+            });
         }
 
         function handlePinDownload() {
