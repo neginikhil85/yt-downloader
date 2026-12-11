@@ -532,6 +532,14 @@
                     </div>
                     <div class="library-header-actions">
                         <span class="library-stat-pill" id="library-total-size">0 files</span>
+                        <select class="library-sort-select" id="library-sort-select" title="Sort library files" aria-label="Sort library files">
+                            <option value="name-asc">Sort: Name (A → Z)</option>
+                            <option value="name-desc">Sort: Name (Z → A)</option>
+                            <option value="date-desc">Sort: Newest First</option>
+                            <option value="date-asc">Sort: Oldest First</option>
+                            <option value="size-desc">Sort: Largest First</option>
+                            <option value="size-asc">Sort: Smallest First</option>
+                        </select>
                         <button class="watch-pill-btn" id="btn-library-open-folder" type="button" title="Choose any folder on your system and play its videos here">Open Folder</button>
                     </div>
                 </div>

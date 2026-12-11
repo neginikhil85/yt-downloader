@@ -4,13 +4,60 @@ import { state } from './state.js';
 
 const FOLDER_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>';
 const PLAY_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+const NATURAL_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const SORT_STORAGE_KEY = 'bruno.librarySortOrder';
+const VALID_SORT_ORDERS = new Set(['name-asc', 'name-desc', 'date-desc', 'date-asc', 'size-desc', 'size-asc']);
 
 let listenersBound = false;
 // System folder picked via "Open Folder"; null means the app's download save path.
 let pickedLibraryDir = null;
+let cachedLibraryFiles = [];
+let cachedLibraryDir = '';
 
 function getActiveLibraryDir() {
     return pickedLibraryDir || state.userSettings?.savePath || '';
+}
+
+function getSavedSortOrder() {
+    try {
+        const stored = localStorage.getItem(SORT_STORAGE_KEY);
+        if (stored && VALID_SORT_ORDERS.has(stored)) return stored;
+    } catch (e) {}
+    return 'name-asc';
+}
+
+function saveSortOrder(order) {
+    if (!VALID_SORT_ORDERS.has(order)) return;
+    try {
+        localStorage.setItem(SORT_STORAGE_KEY, order);
+    } catch (e) {}
+}
+
+function sortLibraryFiles(files, sortOrder) {
+    const list = [...(files || [])];
+    list.sort((a, b) => {
+        if (sortOrder === 'name-desc') {
+            return NATURAL_COLLATOR.compare(b.name || '', a.name || '');
+        }
+        if (sortOrder === 'date-desc') {
+            const diff = (Number(b.mtimeMs) || 0) - (Number(a.mtimeMs) || 0);
+            return diff !== 0 ? diff : NATURAL_COLLATOR.compare(a.name || '', b.name || '');
+        }
+        if (sortOrder === 'date-asc') {
+            const diff = (Number(a.mtimeMs) || 0) - (Number(b.mtimeMs) || 0);
+            return diff !== 0 ? diff : NATURAL_COLLATOR.compare(a.name || '', b.name || '');
+        }
+        if (sortOrder === 'size-desc') {
+            const diff = (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0);
+            return diff !== 0 ? diff : NATURAL_COLLATOR.compare(a.name || '', b.name || '');
+        }
+        if (sortOrder === 'size-asc') {
+            const diff = (Number(a.sizeBytes) || 0) - (Number(b.sizeBytes) || 0);
+            return diff !== 0 ? diff : NATURAL_COLLATOR.compare(a.name || '', b.name || '');
+        }
+        return NATURAL_COLLATOR.compare(a.name || '', b.name || '');
+    });
+    return list;
 }
 
 async function pickLibraryFolder() {
@@ -20,31 +67,15 @@ async function pickLibraryFolder() {
     await loadLibraryFiles();
 }
 
-export function initLibraryManager() {
-    appEvents.on('view:changed', ({ to }) => {
-        if (to === 'library') loadLibraryFiles();
-    });
-
-    if (!listenersBound) {
-        listenersBound = true;
-        const btnOpenFolder = document.getElementById('btn-library-open-folder');
-        btnOpenFolder?.addEventListener('click', () => {
-            pickLibraryFolder().catch((err) => console.error('Library folder pick failed:', err));
-        });
-    }
-}
-
-export async function loadLibraryFiles() {
+function renderLibraryGrid(rawFiles, savePath) {
     const libraryGrid = document.getElementById('library-grid');
     const libraryCountText = document.getElementById('library-count-text');
     const totalStatPill = document.getElementById('library-total-size');
     if (!libraryGrid) return;
 
     libraryGrid.innerHTML = '';
-    const savePath = getActiveLibraryDir();
-    const files = await window.electronAPI.getLibraryFiles(savePath);
 
-    if (!files || files.length === 0) {
+    if (!rawFiles || rawFiles.length === 0) {
         if (libraryCountText) libraryCountText.textContent = `No saved media files in ${savePath || 'your folder'}`;
         if (totalStatPill) totalStatPill.textContent = '0 files';
         libraryGrid.innerHTML = `
@@ -55,6 +86,9 @@ export async function loadLibraryFiles() {
             </div>`;
         return;
     }
+
+    const sortOrder = getSavedSortOrder();
+    const files = sortLibraryFiles(rawFiles, sortOrder);
 
     if (libraryCountText) libraryCountText.textContent = `${files.length} saved media file${files.length === 1 ? '' : 's'} • ${savePath}`;
     if (totalStatPill) totalStatPill.textContent = `${files.length} video${files.length === 1 ? '' : 's'} offline`;
@@ -116,4 +150,39 @@ export async function loadLibraryFiles() {
 
         libraryGrid.appendChild(card);
     });
+}
+
+export function initLibraryManager() {
+    appEvents.on('view:changed', ({ to }) => {
+        if (to === 'library') loadLibraryFiles();
+    });
+
+    if (!listenersBound) {
+        listenersBound = true;
+        const btnOpenFolder = document.getElementById('btn-library-open-folder');
+        btnOpenFolder?.addEventListener('click', () => {
+            pickLibraryFolder().catch((err) => console.error('Library folder pick failed:', err));
+        });
+
+        const sortSelect = document.getElementById('library-sort-select');
+        if (sortSelect) {
+            sortSelect.value = getSavedSortOrder();
+            sortSelect.addEventListener('change', () => {
+                saveSortOrder(sortSelect.value);
+                renderLibraryGrid(cachedLibraryFiles, cachedLibraryDir);
+            });
+        }
+    }
+}
+
+export async function loadLibraryFiles() {
+    const savePath = getActiveLibraryDir();
+    const files = await window.electronAPI.getLibraryFiles(savePath);
+    cachedLibraryFiles = files || [];
+    cachedLibraryDir = savePath;
+
+    const sortSelect = document.getElementById('library-sort-select');
+    if (sortSelect) sortSelect.value = getSavedSortOrder();
+
+    renderLibraryGrid(cachedLibraryFiles, savePath);
 }

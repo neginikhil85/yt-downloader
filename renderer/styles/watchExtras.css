@@ -378,6 +378,27 @@
     font-weight: 500;
 }
 
+.library-sort-select {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius-full);
+    background-color: rgba(var(--fg-rgb), 0.06);
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
+    color: var(--text-primary);
+    color-scheme: var(--color-scheme);
+    font-size: 11.5px;
+    font-weight: 500;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.library-sort-select:hover,
+.library-sort-select:focus {
+    background-color: rgba(var(--fg-rgb), 0.1);
+    border-color: rgba(var(--fg-rgb), 0.22);
+}
+
 .empty-cta-btn {
     margin-top: 14px;
     border-radius: var(--radius-full);

@@ -54,8 +54,10 @@ function openFile(targetPath) {
     return false;
 }
 
+const NATURAL_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 /**
- * Scans directory for local media files
+ * Scans directory for local media files (naturally sorted by name ascending)
  */
 function getLibraryFiles(dirPath) {
     const targetDir = dirPath || getDefaultSavePath();
@@ -67,15 +69,20 @@ function getLibraryFiles(dirPath) {
         .map((f) => {
             const fullPath = path.join(targetDir, f);
             const stats = fs.statSync(fullPath);
+            if (!stats.isFile()) return null;
             const sizeMb = (stats.size / (1024 * 1024)).toFixed(1);
             return {
                 name: f,
                 fullPath,
                 size: `${sizeMb} MB`,
+                sizeBytes: stats.size,
                 date: stats.mtime.toLocaleDateString(),
+                mtimeMs: stats.mtimeMs,
                 ext: path.extname(f).slice(1).toUpperCase()
             };
-        });
+        })
+        .filter(Boolean)
+        .sort((a, b) => NATURAL_COLLATOR.compare(a.name, b.name));
 }
 
 /**
