@@ -11,6 +11,13 @@ function sendToRenderer(getMainWindow, channel, payload) {
 }
 
 function attachGuestWebviewPreferences(webPreferences, params) {
+    if (params && params.partition === 'bruno-devtools') {
+        delete webPreferences.preload;
+        webPreferences.contextIsolation = true;
+        webPreferences.nodeIntegration = false;
+        webPreferences.sandbox = true;
+        return;
+    }
     if (params && params.partition && params.partition !== 'persist:main') {
         try {
             const { configureBrowserSession } = require('../sessions/browserSessionFactory');

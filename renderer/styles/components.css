@@ -13,8 +13,7 @@
     align-items: center;
     flex: 1;
     background-color: rgba(var(--fg-rgb), 0.045);
-    border: 1px solid rgba(var(--fg-rgb), 0.14);
-    border-right: none;
+    border: none;
     border-radius: var(--radius-full) 0 0 var(--radius-full);
     padding: 0 8px 0 18px;
     height: 40px;
@@ -22,7 +21,6 @@
 }
 
 .search-input-wrapper:focus-within {
-    border-color: rgba(var(--fg-rgb), 0.34);
     background-color: rgba(var(--fg-rgb), 0.075);
 }
 
@@ -37,6 +35,13 @@
 
 .search-input-wrapper input::placeholder {
     color: var(--text-muted);
+}
+
+.search-input-wrapper input:focus,
+.search-input-wrapper input:focus-visible {
+    outline: none;
+    border: none;
+    box-shadow: none;
 }
 
 .search-clear-btn {
@@ -64,7 +69,7 @@
     height: 40px;
     padding: 0;
     background-color: rgba(var(--fg-rgb), 0.085);
-    border: 1px solid rgba(var(--fg-rgb), 0.14);
+    border: none;
     border-radius: 0 var(--radius-full) var(--radius-full) 0;
     color: var(--text-primary);
     cursor: pointer;
@@ -76,7 +81,6 @@
 
 .btn-search-submit:hover {
     background-color: rgba(var(--fg-rgb), 0.15);
-    border-color: rgba(var(--fg-rgb), 0.24);
 }
 
 

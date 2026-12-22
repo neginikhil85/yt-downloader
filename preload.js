@@ -85,6 +85,9 @@ const browserApi = {
     adblockSetEnabled: (enabled) => ipcRenderer.invoke('adblock:set-enabled', enabled),
     onScreenSharePick: (cb) => onIpc('screen-share:pick', cb),
     respondScreenSharePick: (payload) => ipcRenderer.invoke('screen-share:respond', payload),
+    attachDevTools: (targetId, devToolsId) => ipcRenderer.invoke('browser-devtools:attach', { targetId, devToolsId }),
+    closeDevTools: (targetId) => ipcRenderer.invoke('browser-devtools:close', targetId),
+    detachDevTools: (targetId) => ipcRenderer.invoke('browser-devtools:detach', targetId),
     browserDownloads,
     browserSessions
 };

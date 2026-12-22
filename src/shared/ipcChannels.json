@@ -34,7 +34,10 @@
         "CLEAR_ORIGINS": "browser-session:clear-origins",
         "FIRE_SYNC_STATE": "browser-fire:sync-state",
         "FIRE_APP_CLOSING_EVENT": "browser-fire:app-closing",
-        "FIRE_APP_CLOSE_READY": "browser-fire:app-close-ready"
+        "FIRE_APP_CLOSE_READY": "browser-fire:app-close-ready",
+        "DEVTOOLS_ATTACH": "browser-devtools:attach",
+        "DEVTOOLS_CLOSE": "browser-devtools:close",
+        "DEVTOOLS_DETACH": "browser-devtools:detach"
     },
     "browserDownloads": {
         "LIST": "browser-download:list",

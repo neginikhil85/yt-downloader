@@ -26,7 +26,8 @@ export class QuickToolsController {
         scriptTextarea,
         getActiveTab,
         getAllTabs,
-        onBeforeOpen
+        onBeforeOpen,
+        onToggleDevTools
     }) {
         this.extPanel = extPanel;
         this.btnExtensions = btnExtensions;
@@ -50,6 +51,7 @@ export class QuickToolsController {
         this.getActiveTab = getActiveTab || (() => null);
         this.getAllTabs = getAllTabs || (() => []);
         this.onBeforeOpen = onBeforeOpen || (() => {});
+        this.onToggleDevTools = onToggleDevTools || null;
 
         this.globalAdBlock = true;
         this.globalDarkMode = false;
@@ -250,7 +252,9 @@ export class QuickToolsController {
     openDevTools() {
         const activeTab = this.getActiveTab();
         if (activeTab && activeTab.webviewEl) {
-            if (activeTab.webviewEl.isDevToolsOpened && activeTab.webviewEl.isDevToolsOpened()) {
+            if (typeof this.onToggleDevTools === 'function') {
+                this.onToggleDevTools(activeTab);
+            } else if (activeTab.webviewEl.isDevToolsOpened && activeTab.webviewEl.isDevToolsOpened()) {
                 activeTab.webviewEl.closeDevTools();
             } else if (activeTab.webviewEl.openDevTools) {
                 activeTab.webviewEl.openDevTools();

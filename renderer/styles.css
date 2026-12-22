@@ -18,6 +18,7 @@
 @import './styles/downloads/playlistDownloads.css';
 @import './styles/downloads/downloadManager.css';
 @import './styles/browser.css';
+@import './styles/browser/dockedDevTools.css';
 @import './styles/fire/fireTab.css';
 @import './styles/fire/fireTabChip.css';
 @import './styles/screenShare/screenSharePicker.css';

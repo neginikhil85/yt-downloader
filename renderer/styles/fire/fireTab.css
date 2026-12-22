@@ -84,10 +84,6 @@
 /* 2. Burning tab chip skin lives in fireTabChip.css */
 
 /* 3. Clean DuckDuckGo Icon Indicator in Address Bar */
-.browser-address-bar.fire-mode-active {
-    border-color: rgba(255, 87, 34, 0.36) !important;
-}
-
 .browser-fire-engine-tag {
     display: none;
     align-items: center;

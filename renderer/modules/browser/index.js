@@ -25,6 +25,7 @@ import { bindOmnibarAndToolbar } from './chrome/omnibarToolbar.js';
 import { bindBrowserShortcuts } from './chrome/shortcutDispatcher.js';
 import { FireTabController } from './features/fireTab/fireTabController.js';
 import { initScreenSharePicker } from './features/screenShare/screenSharePicker.js';
+import { DockedDevToolsPanel } from './devtools/dockedDevToolsPanel.js';
 
 export function initBrowserManager() {
     initScreenSharePicker();
@@ -111,12 +112,18 @@ export function initBrowserManager() {
         getActiveWebview: () => tabController?.getActiveTab()?.webviewEl || null
     });
 
+    const dockedDevTools = new DockedDevToolsPanel({
+        splitContainer: document.getElementById('browser-content-split'),
+        getActiveTab: () => tabController?.getActiveTab() || null
+    });
+
     const quickTools = popoverRegistry.register('quickTools', new QuickToolsController({
         ...dom.quickTools,
         btnExtensions: dom.toolbar.btnExtensions,
         getActiveTab: () => tabController?.getActiveTab() || null,
         getAllTabs: () => tabController?.getAllTabs() || [],
-        onBeforeOpen: () => popoverRegistry.closeAll('quickTools')
+        onBeforeOpen: () => popoverRegistry.closeAll('quickTools'),
+        onToggleDevTools: (tab) => dockedDevTools.toggleForTab(tab)
     }));
 
     const downloadsPanel = popoverRegistry.register('downloads', new DownloadsPanel({
@@ -137,6 +144,7 @@ export function initBrowserManager() {
         findInPage,
         onTabChanged: (activeTab) => {
             toolbarActions?.syncPinButtonState(activeTab);
+            dockedDevTools.syncActiveTab(activeTab);
             appEvents.emit('browser:tab-changed', activeTab);
         },
         onPageVisited: (visit) => {
@@ -231,6 +239,11 @@ export function initBrowserManager() {
         bookmarksManager,
         downloadsPanel,
         actions: toolbarActions
+    });
+
+    // Keep docked DevTools state clean when a tab closes
+    tabController.registerLifecycleHook('afterClose', (closedTab) => {
+        if (closedTab?.id) dockedDevTools.closeForTab(closedTab.id);
     });
 
     // EventBus listener for Fire Tab history purge
