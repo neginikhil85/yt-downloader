@@ -5,7 +5,7 @@
 // EasyPrivacy + uBlock Origin filter bundle (`assets/adblock-engine.bin`).
 // ==========================================================================
 
-const { app, ipcMain } = require('electron');
+const { app, ipcMain, webContents } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const {
@@ -26,10 +26,66 @@ try {
 
 let blocker = null;
 const managedSessions = new Set();
+const insertedCssKeys = new Map(); // webContentsId -> Set<cssKey>
 let enabled = true;
 let youtubeHeadersHook = null;
 let ready = false;
 let initPromise = null;
+
+function getAdblockConfigPath() {
+    try {
+        return path.join(app.getPath('userData'), 'adblock-config.json');
+    } catch (_) {
+        return path.join(require('os').homedir(), '.yt_downloader', 'adblock-config.json');
+    }
+}
+
+function loadPersistedEnabledState() {
+    try {
+        const cfgPath = getAdblockConfigPath();
+        if (fs.existsSync(cfgPath)) {
+            const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+            if (typeof parsed.enabled === 'boolean') return parsed.enabled;
+        }
+    } catch (_) {}
+    return true;
+}
+
+function persistEnabledState(nextEnabled) {
+    try {
+        const cfgPath = getAdblockConfigPath();
+        fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({ enabled: Boolean(nextEnabled) }), 'utf8');
+    } catch (_) {}
+}
+
+function trackInsertedCssKey(sender, key) {
+    if (!sender || !key || sender.isDestroyed()) return;
+    const id = sender.id;
+    let keys = insertedCssKeys.get(id);
+    if (!keys) {
+        keys = new Set();
+        insertedCssKeys.set(id, keys);
+        sender.once('destroyed', () => insertedCssKeys.delete(id));
+    }
+    keys.add(key);
+}
+
+function clearAllInsertedCss() {
+    for (const [wcId, keys] of insertedCssKeys.entries()) {
+        try {
+            const wc = webContents?.fromId ? webContents.fromId(wcId) : null;
+            if (wc && !wc.isDestroyed()) {
+                for (const key of keys) {
+                    wc.removeInsertedCSS(key).catch(() => {});
+                }
+            }
+        } catch (_) {}
+    }
+    insertedCssKeys.clear();
+}
+
+enabled = loadPersistedEnabledState();
 
 /**
  * Exact port of uBlock Origin's Oct 2026 `quick-fixes.txt` lines 31-37
@@ -347,7 +403,13 @@ function registerSyncCosmeticsListener() {
                 }
 
                 if (styles && event.sender && !event.sender.isDestroyed()) {
-                    event.sender.insertCSS(styles, { cssOrigin: 'user' }).catch(() => {});
+                    const sender = event.sender;
+                    sender.insertCSS(styles, { cssOrigin: 'user' })
+                        .then((key) => {
+                            if (enabled) trackInsertedCssKey(sender, key);
+                            else if (key && !sender.isDestroyed()) sender.removeInsertedCSS(key).catch(() => {});
+                        })
+                        .catch(() => {});
                 }
 
                 event.returnValue = { scripts, styles };
@@ -516,17 +578,20 @@ function isAdblockReady() {
 
 function setAdblockEnabled(next) {
     enabled = !!next;
+    persistEnabledState(enabled);
+
+    if (!enabled) {
+        clearAllInsertedCss();
+        attachHeadersOnly();
+        return { success: true, enabled, ready };
+    }
 
     if (!ready || managedSessions.size === 0 || !blocker) {
         return { success: true, enabled, ready: false };
     }
 
-    if (enabled) {
-        guardCosmeticIpc();
-        attachNetworkHandlers();
-    } else {
-        attachHeadersOnly();
-    }
+    guardCosmeticIpc();
+    attachNetworkHandlers();
 
     return { success: true, enabled, ready: true };
 }

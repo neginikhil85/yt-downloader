@@ -18,12 +18,42 @@
 
 const { ipcRenderer, webFrame } = require('electron');
 const { CAPTCHA_FRAME_KEYWORDS } = require('../config/adblockBypass');
+const { FIREFOX_UA } = require('../config/userAgents');
 
 let adblockBypassed = false;
 
+function isGoogleAuthHost(hostname) {
+    const host = String(hostname || '').toLowerCase();
+    return host === 'accounts.google.com' ||
+        host === 'accounts.youtube.com' ||
+        host === 'oauth2.googleapis.com';
+}
+
+function buildGoogleAuthFirefoxShim() {
+    if (!isGoogleAuthHost(location.hostname)) return '';
+    return `
+        (function () {
+            try {
+                Object.defineProperty(Navigator.prototype, 'userAgent', {
+                    configurable: true,
+                    get: () => ${JSON.stringify(FIREFOX_UA)}
+                });
+                Object.defineProperty(Navigator.prototype, 'vendor', {
+                    configurable: true,
+                    get: () => ''
+                });
+                Object.defineProperty(Navigator.prototype, 'userAgentData', {
+                    configurable: true,
+                    get: () => undefined
+                });
+            } catch (_) {}
+        })();
+    `;
+}
+
 function buildChromeUserAgentDataShim() {
     const ua = String(navigator.userAgent || '');
-    if (!ua.includes('Chrome/') || location.hostname.includes('accounts.google.com')) {
+    if (!ua.includes('Chrome/') || isGoogleAuthHost(location.hostname)) {
         return '';
     }
     const match = ua.match(/Chrome\/([0-9]+(?:\.[0-9]+)*)/);
@@ -81,7 +111,9 @@ try {
         !location.href.startsWith('devtools://') &&
         location.href !== 'about:blank'
     ) {
-        const uaShim = buildChromeUserAgentDataShim();
+        const uaShim = isGoogleAuthHost(location.hostname)
+            ? buildGoogleAuthFirefoxShim()
+            : buildChromeUserAgentDataShim();
         if (uaShim && webFrame && typeof webFrame.executeJavaScript === 'function') {
             webFrame.executeJavaScript(uaShim, true);
         }

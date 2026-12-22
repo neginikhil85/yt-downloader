@@ -766,129 +766,77 @@
                     </div>
                 </div>
 
-                <!-- 3. Page Tools & Diagnostics Floating Menu -->
+                <!-- 3. Page Tools Floating Menu -->
                 <div class="browser-extensions-panel" id="browser-extensions-panel">
-                    <!-- Popover Top Header -->
                     <div class="ext-popover-header">
                         <div class="ext-title-wrap">
-                            <div class="ext-brand-icon">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-                            </div>
                             <span class="ext-main-title">Page Tools</span>
-                            <span class="ext-status-pill">Active</span>
+                            <span class="ext-status-pill" id="ext-status-pill">Active</span>
                         </div>
-                        <button class="ext-close-btn" id="ext-close-btn" title="Close menu">✕</button>
+                        <button class="ext-close-btn" id="ext-close-btn" title="Close menu" aria-label="Close Page Tools">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
                     </div>
 
-                    <!-- Popover Main Content -->
                     <div class="ext-popover-body">
-                        <!-- Grouped Extension Items Container -->
                         <div class="ext-group-container">
-                            <!-- 1. Ad Shield -->
-                            <div class="ext-row">
+                            <div class="ext-row is-active" id="ext-row-adblock">
                                 <div class="ext-row-left">
-                                    <div class="ext-ico badge-cyan">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                                    <div class="ext-ico">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
                                     </div>
                                     <div class="ext-meta">
                                         <div class="ext-label">Ad & Tracker Shield</div>
-                                        <div class="ext-sub">EasyList + uBlock filters</div>
+                                        <div class="ext-sub">Built-in shield · Extensions separate</div>
                                     </div>
                                 </div>
-                                <label class="ext-switch" title="Toggle Adblock">
+                                <label class="ext-switch" title="Toggle built-in Ad & Tracker Shield">
                                     <input type="checkbox" id="ext-toggle-adblock" checked>
                                     <span class="ext-slider"></span>
                                 </label>
                             </div>
 
-                            <!-- 2. Dark Theme -->
-                            <div class="ext-row">
+                            <div class="ext-row" id="ext-row-darkmode">
                                 <div class="ext-row-left">
-                                    <div class="ext-ico badge-purple">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                                    <div class="ext-ico">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
                                     </div>
                                     <div class="ext-meta">
-                                        <div class="ext-label">Dark Theme</div>
-                                        <div class="ext-sub">Smart high-contrast mode</div>
+                                        <div class="ext-label">Dark Mode</div>
+                                        <div class="ext-sub">Invert light web pages</div>
                                     </div>
                                 </div>
-                                <label class="ext-switch" title="Toggle Dark Theme">
+                                <label class="ext-switch" title="Toggle Dark Mode on pages">
                                     <input type="checkbox" id="ext-toggle-darkmode">
                                     <span class="ext-slider"></span>
                                 </label>
                             </div>
 
-                            <!-- 3. Reader View -->
                             <div class="ext-row">
                                 <div class="ext-row-left">
-                                    <div class="ext-ico badge-amber">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-                                    </div>
-                                    <div class="ext-meta">
-                                        <div class="ext-label">Reader Mode</div>
-                                        <div class="ext-sub">Clean article layout</div>
-                                    </div>
-                                </div>
-                                <button class="ext-action-pill" id="ext-btn-reader" title="Toggle Reader Mode">Apply</button>
-                            </div>
-
-                            <!-- 4. Video PiP -->
-                            <div class="ext-row">
-                                <div class="ext-row-left">
-                                    <div class="ext-ico badge-rose">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><rect x="12" y="10" width="8" height="6" rx="1" fill="currentColor" fill-opacity="0.3"></rect></svg>
+                                    <div class="ext-ico">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><rect x="12" y="10" width="8" height="6" rx="1" fill="currentColor" fill-opacity="0.22"></rect></svg>
                                     </div>
                                     <div class="ext-meta">
                                         <div class="ext-label">Picture-in-Picture</div>
                                         <div class="ext-sub">Float active video</div>
                                     </div>
                                 </div>
-                                <button class="ext-action-pill" id="ext-btn-pip" title="Open Video PiP">Popout</button>
-                            </div>
-
-                            <!-- 5. User-Agent Profile -->
-                            <div class="ext-row ext-row-ua">
-                                <div class="ext-row-left">
-                                    <div class="ext-ico badge-emerald">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                                    </div>
-                                    <div class="ext-meta">
-                                        <div class="ext-label">User-Agent</div>
-                                    </div>
-                                </div>
-                                <div class="ext-ua-wrap">
-                                    <select class="ext-ua-select" id="ext-ua-select" title="Switch User-Agent Profile">
-                                        <option value="desktop">💻 Chrome Desktop</option>
-                                        <option value="firefox">🦊 Firefox Desktop</option>
-                                        <option value="iphone">📱 iPhone (Safari)</option>
-                                        <option value="android">🤖 Android (Chrome)</option>
-                                        <option value="ipad">📱 iPad (Safari)</option>
-                                        <option value="safari-mac">🍏 Mac (Safari)</option>
-                                    </select>
-                                </div>
+                                <button class="ext-action-pill" id="ext-btn-pip" title="Float active video">Float</button>
                             </div>
                         </div>
 
-                        <!-- Developer & Diagnostic Utilities Strip -->
                         <div class="ext-footer-strip">
-                            <button class="ext-strip-btn" id="ext-btn-devtools" title="Inspect page in DevTools">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                            <button class="ext-strip-btn" id="ext-btn-devtools" title="Toggle docked DevTools">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
                                 <span>DevTools</span>
                             </button>
-                            <button class="ext-strip-btn" id="ext-btn-inject-js" title="Run custom script">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line></svg>
-                                <span>Script</span>
-                            </button>
-                            <button class="ext-strip-btn" id="ext-btn-clear-cache" title="Clear page cache & cookies">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
-                                <span>Clear</span>
-                            </button>
-                            <button class="ext-strip-btn" id="ext-btn-hard-reload" title="Hard refresh bypassing cache">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            <button class="ext-strip-btn" id="ext-btn-hard-reload" title="Hard reload bypassing cache">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                                 <span>Reload</span>
                             </button>
                             <button class="ext-strip-btn" id="ext-btn-shortcuts" title="Keyboard shortcuts (Ctrl+/ / ⌘/)">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path></svg>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path></svg>
                                 <span>Keys</span>
                             </button>
                         </div>

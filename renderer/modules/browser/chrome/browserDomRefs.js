@@ -71,21 +71,15 @@ export function queryBrowserDom() {
         quickTools: {
             extPanel: byId('browser-extensions-panel'),
             extCloseBtn: byId('ext-close-btn'),
+            extStatusPill: byId('ext-status-pill'),
+            extRowAdblock: byId('ext-row-adblock'),
+            extRowDarkmode: byId('ext-row-darkmode'),
             extToggleAdblock: byId('ext-toggle-adblock'),
             extToggleDarkmode: byId('ext-toggle-darkmode'),
-            extBtnReader: byId('ext-btn-reader'),
             extBtnPip: byId('ext-btn-pip'),
-            extUaSelect: byId('ext-ua-select'),
             extBtnDevtools: byId('ext-btn-devtools'),
-            extBtnInjectJs: byId('ext-btn-inject-js'),
-            extBtnClearCache: byId('ext-btn-clear-cache'),
             extBtnHardReload: byId('ext-btn-hard-reload'),
-            extBtnShortcuts: byId('ext-btn-shortcuts'),
-            scriptModal: byId('script-inject-modal'),
-            btnCloseScriptModal: byId('btn-close-script-modal'),
-            btnScriptCancel: byId('btn-script-cancel'),
-            btnScriptRun: byId('btn-script-run'),
-            scriptTextarea: byId('script-inject-textarea')
+            extBtnShortcuts: byId('ext-btn-shortcuts')
         },
 
         addons: {
