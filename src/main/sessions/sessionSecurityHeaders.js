@@ -5,16 +5,49 @@ const { CHROME_MAJOR, DESKTOP_UA, FIREFOX_UA } = require('../config/userAgents')
 // `set_headers` when invoking `ContinueToSendHeaders`, so any removed header fails
 // `request_.headers.GetHeader()` and triggers `NOTREACHED()` (SIGTRAP) on redirects.
 
+function parseUrlParts(url) {
+    try {
+        const parsed = new URL(url);
+        return { host: parsed.hostname.toLowerCase(), pathname: parsed.pathname || '' };
+    } catch {
+        return null;
+    }
+}
+
 function isGoogleAuthUrl(url) {
     return url.includes('accounts.google.com') ||
         url.includes('accounts.youtube.com') ||
         url.includes('oauth2.googleapis.com');
 }
 
+function isYoutubeEmbedUrl(url) {
+    const parts = parseUrlParts(url);
+    if (!parts) return false;
+    const { host, pathname } = parts;
+    if (host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')) {
+        return true;
+    }
+    return (host === 'www.youtube.com' || host === 'youtube.com' || host === 'm.youtube.com') &&
+        pathname.startsWith('/embed/');
+}
+
 function isYoutubeMediaUrl(url) {
-    return url.includes('youtube.com') ||
-        url.includes('youtube-nocookie.com') ||
-        url.includes('googlevideo.com');
+    const parts = parseUrlParts(url);
+    if (!parts) return false;
+    const { host } = parts;
+    if (host === 'googlevideo.com' || host.endsWith('.googlevideo.com')) {
+        return true;
+    }
+    return isYoutubeEmbedUrl(url);
+}
+
+function hasYoutubeOrigin(headers) {
+    const rawOrigin = headers['Origin'] || headers['origin'] || '';
+    const parts = parseUrlParts(rawOrigin);
+    if (!parts) return false;
+    const { host } = parts;
+    return host === 'youtube.com' || host.endsWith('.youtube.com') ||
+        host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com');
 }
 
 function sanitizeUserAgentHeader(headers) {
@@ -51,8 +84,7 @@ function applyClientHintsForUserAgent(headers) {
 }
 
 function applyYoutubeEmbedHeaders(details) {
-    const url = details.url || '';
-    if (!url.includes('youtube.com') && !url.includes('youtube-nocookie.com')) return;
+    if (!isYoutubeEmbedUrl(details.url || '')) return;
     if (!details.responseHeaders) return;
     for (const key of Object.keys(details.responseHeaders)) {
         const lower = key.toLowerCase();
@@ -84,7 +116,7 @@ function setupSessionSecurity(sess, { ownHeadersReceived = true } = {}) {
         } else {
             applyClientHintsForUserAgent(headers);
         }
-        if (isYoutubeMediaUrl(url)) {
+        if (isYoutubeMediaUrl(url) && !hasYoutubeOrigin(headers)) {
             headers['Referer'] = 'https://www.youtube.com/';
             headers['Origin'] = 'https://www.youtube.com';
         }

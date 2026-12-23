@@ -349,6 +349,14 @@ function isYouTubeUrl(url) {
     if (!url) return false;
     try {
         const host = new URL(url).hostname.toLowerCase();
+        // Never inject YouTube player quickfix proxies into Studio, upload, or auth origins
+        if (
+            host === 'studio.youtube.com' ||
+            host === 'upload.youtube.com' ||
+            host === 'accounts.youtube.com'
+        ) {
+            return false;
+        }
         return (
             host === 'youtube.com' ||
             host.endsWith('.youtube.com') ||
