@@ -1,9 +1,9 @@
 const { CHROME_MAJOR, DESKTOP_UA, FIREFOX_UA } = require('../config/userAgents');
 
-const CLIENT_HINT_HEADERS = [
-    'sec-ch-ua', 'sec-ch-ua-mobile', 'sec-ch-ua-platform', 'sec-ch-ua-model',
-    'Sec-Ch-Ua', 'Sec-Ch-Ua-Mobile', 'Sec-Ch-Ua-Platform', 'Sec-Ch-Ua-Model'
-];
+// NOTE: Never `delete` keys from `details.requestHeaders` inside `onBeforeSendHeaders`
+// on Electron 34.5.8: `electron_api_web_request.cc` swaps `removed_headers` and
+// `set_headers` when invoking `ContinueToSendHeaders`, so any removed header fails
+// `request_.headers.GetHeader()` and triggers `NOTREACHED()` (SIGTRAP) on redirects.
 
 function isGoogleAuthUrl(url) {
     return url.includes('accounts.google.com') ||
@@ -26,9 +26,6 @@ function sanitizeUserAgentHeader(headers) {
 
 function applyGoogleAuthSpoofing(headers) {
     headers['User-Agent'] = FIREFOX_UA;
-    for (const key of CLIENT_HINT_HEADERS) {
-        delete headers[key];
-    }
 }
 
 function applyClientHintsForUserAgent(headers) {
@@ -37,9 +34,6 @@ function applyClientHintsForUserAgent(headers) {
         (uaHeader.includes('Safari/') && !uaHeader.includes('Chrome/'));
 
     if (isNonChromeUa) {
-        for (const key of CLIENT_HINT_HEADERS) {
-            delete headers[key];
-        }
         return;
     }
 
