@@ -18,7 +18,7 @@ export const DEFAULT_DESKTOP_UA = resolveUa(
 );
 
 export const USER_AGENTS = {
-    desktop: resolveUa(uaConfig.templates.desktopWin),
+    desktop: DEFAULT_DESKTOP_UA,
     firefox: resolveUa(uaConfig.templates.firefoxWin),
     iphone: resolveUa(uaConfig.templates.iphone),
     android: resolveUa(uaConfig.templates.android),

@@ -1,0 +1,316 @@
+/* ==========================================================================
+   YT Studio Pro — In-App Error & Crash Console Overlay
+   Uses explicit high-contrast dark console tokens so text is always legible
+   regardless of whether the app shell is in light or dark theme.
+   ========================================================================== */
+
+.error-console-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(5, 7, 12, 0.62);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px;
+}
+
+.error-console-overlay.open {
+    display: flex;
+}
+
+.error-console-sheet {
+    --ec-bg: #0f1219;
+    --ec-surface: #161b26;
+    --ec-surface-hover: #1e2534;
+    --ec-border: rgba(255, 255, 255, 0.12);
+    --ec-border-subtle: rgba(255, 255, 255, 0.08);
+    --ec-text: #f1f5f9;
+    --ec-text-muted: #94a3b8;
+    --ec-detail-text: #cbd5e1;
+    --ec-accent: #60a5fa;
+    --ec-accent-bg: rgba(59, 130, 246, 0.18);
+
+    width: min(980px, 100%);
+    height: min(560px, 78vh);
+    background: var(--ec-bg);
+    color: var(--ec-text);
+    border: 1px solid var(--ec-border);
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 12px;
+}
+
+.error-console-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ec-border-subtle);
+}
+
+.error-console-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.error-console-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ec-text);
+    letter-spacing: -0.01em;
+}
+
+.error-console-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--ec-surface);
+    border-radius: 8px;
+    padding: 2px;
+}
+
+.error-console-tab {
+    background: transparent;
+    border: none;
+    color: var(--ec-text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.error-console-tab.active {
+    background: var(--ec-surface-hover);
+    color: var(--ec-text);
+}
+
+.error-console-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.error-console-btn {
+    background: var(--ec-surface);
+    border: 1px solid var(--ec-border);
+    color: var(--ec-text);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.error-console-btn:hover {
+    background: var(--ec-surface-hover);
+}
+
+.error-console-btn.close {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+
+.error-console-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--ec-border-subtle);
+    flex-wrap: wrap;
+}
+
+.error-console-filters {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.error-filter-pill {
+    background: transparent;
+    border: 1px solid var(--ec-border);
+    color: var(--ec-text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.error-filter-pill.active {
+    background: var(--ec-accent-bg);
+    border-color: var(--ec-accent);
+    color: var(--ec-accent);
+}
+
+.error-console-search {
+    min-width: 190px;
+    flex: 0 1 240px;
+    background: var(--ec-surface);
+    border: 1px solid var(--ec-border);
+    color: var(--ec-text);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    outline: none;
+}
+
+.error-console-search::placeholder {
+    color: var(--ec-text-muted);
+}
+
+.error-console-body {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 12px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.error-console-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--ec-text-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+}
+
+.error-log-row {
+    border: 1px solid var(--ec-border-subtle);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: var(--ec-surface);
+    overflow: hidden;
+}
+
+.error-log-row.level-crash {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.error-log-row.level-error {
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.error-log-row.level-warn {
+    border-color: rgba(245, 158, 11, 0.32);
+}
+
+.error-log-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    line-height: 1.4;
+    color: var(--ec-text);
+}
+
+.error-log-time {
+    color: var(--ec-text-muted);
+    font-size: 10.5px;
+    flex-shrink: 0;
+}
+
+.error-log-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.error-log-badge.level-crash { background: #dc2626; color: #fff; }
+.error-log-badge.level-error { background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
+.error-log-badge.level-warn  { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+.error-log-badge.level-info  { background: rgba(59, 130, 246, 0.24); color: #93c5fd; }
+
+.error-log-source {
+    font-size: 10px;
+    color: var(--ec-text-muted);
+    background: rgba(255, 255, 255, 0.08);
+    padding: 1px 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.error-log-msg {
+    word-break: break-word;
+    flex: 1;
+    color: var(--ec-text);
+}
+
+.error-log-detail {
+    display: none;
+    margin: 0;
+    padding: 8px 10px;
+    border-top: 1px solid var(--ec-border-subtle);
+    background: #0a0d12;
+    font-size: 10.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ec-detail-text);
+}
+
+.error-log-row.expanded .error-log-detail {
+    display: block;
+}
+
+.error-crash-pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--ec-text);
+}
+
+.error-console-status {
+    padding: 6px 14px;
+    border-top: 1px solid var(--ec-border-subtle);
+    font-size: 10.5px;
+    color: var(--ec-text-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ext-strip-btn {
+    position: relative;
+}
+
+.ext-strip-badge {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.ext-strip-badge[hidden] {
+    display: none;
+}

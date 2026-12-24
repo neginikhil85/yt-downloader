@@ -49,6 +49,8 @@
         "accounts.google.com",
         "accounts.youtube.com",
         "oauth2.googleapis.com",
+        "studio.youtube.com",
+        "upload.youtube.com",
         "irctc.co.in"
     ],
     "captchaFrameKeywords": [

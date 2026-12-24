@@ -30,15 +30,16 @@ function attachGuestWebviewPreferences(webPreferences, params) {
     webPreferences.sandbox = false;
 }
 
+const AUTH_POPUP_URL_RE = /accounts\.google\.com|accounts\.youtube\.com|oauth2\.googleapis\.com|studio\.youtube\.com\/reauth|myaccount\.google\.com\/(?:signinoptions|verification|interstitials)|[?&]rapt=|\/reauth(?:[/?#]|$)|login\.microsoftonline\.com|appleid\.apple\.com|\/oauth|\/authorize|\/signin|\/otp|digilocker|epfindia/i;
+
 function isAuthOrScriptPopup(url, disposition, features) {
     if (!url || url === 'about:blank' || url.startsWith('javascript:')) return true;
     if (typeof features === 'string' && /\b(width|height|left|top|popup|menubar|toolbar|location|resizable)\b/i.test(features)) {
         return true;
     }
-    if (
-        disposition === 'new-window' &&
-        /accounts\.google\.com|login\.microsoftonline\.com|appleid\.apple\.com|\/oauth|authorize|signin|otp|digilocker|epfindia/i.test(url)
-    ) {
+    // Keep window.opener alive for reauth / security-verification / OAuth flows even
+    // when opened via window.open(url, '_blank') without popup features.
+    if (disposition !== 'background-tab' && AUTH_POPUP_URL_RE.test(url)) {
         return true;
     }
     return false;

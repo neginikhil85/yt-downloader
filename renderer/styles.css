@@ -20,6 +20,7 @@
 @import './styles/browser.css';
 @import './styles/browser/dockedDevTools.css';
 @import './styles/browser/pageTools.css';
+@import './styles/diagnostics/errorConsole.css';
 @import './styles/fire/fireTab.css';
 @import './styles/fire/fireTabChip.css';
 @import './styles/screenShare/screenSharePicker.css';

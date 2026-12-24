@@ -1,6 +1,7 @@
 const { app, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { addLog, installMainConsoleCapture } = require('./diagnostics/errorLogStore');
 
 let logDir = null;
 let mainCrashLogPath = null;
@@ -45,6 +46,14 @@ function writeCrashLog(type, error, extra = {}) {
         if (Object.keys(extra).length > 0) {
             extraDetails = `\nExtra Info:\n${JSON.stringify(extra, null, 2)}\n`;
         }
+
+        addLog({
+            level: /UNRESPONSIVE/.test(type) ? 'warn' : 'crash',
+            source: 'crash',
+            category: type,
+            message: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+            detail: extraDetails ? `${errorDetails}${extraDetails}` : errorDetails
+        });
 
         const logEntry = `\n${divider}\n[${timestamp}] [CRASH TYPE: ${type}]\n${errorDetails}${extraDetails}${divider}\n`;
 
@@ -107,6 +116,7 @@ function handleFatalError(type, error) {
 function initCrashReporter() {
     if (isInitialized) return;
     isInitialized = true;
+    installMainConsoleCapture();
 
     // 1. Capture uncaught JavaScript exceptions in Main process
     process.on('uncaughtException', (error) => {

@@ -70,6 +70,13 @@
     "window": {
         "SET_TITLE_BAR_THEME": "window:set-title-bar-theme"
     },
+    "diagnostics": {
+        "GET_LOGS": "diagnostics:get-logs",
+        "CLEAR_LOGS": "diagnostics:clear-logs",
+        "REPORT": "diagnostics:report",
+        "OPEN_CRASH_LOG": "diagnostics:open-crash-log",
+        "LOG_ENTRY_EVENT": "diagnostics:log-entry"
+    },
     "screenShare": {
         "PICK_EVENT": "screen-share:pick",
         "RESPOND": "screen-share:respond"

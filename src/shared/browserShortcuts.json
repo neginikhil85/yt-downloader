@@ -49,6 +49,7 @@
                 { "id": "history", "label": "Browsing history", "keys": ["Mod+H", "Mod+Y"] },
                 { "id": "bookmarks", "label": "Bookmarks library", "keys": ["Mod+B", "Mod+Shift+O"] },
                 { "id": "downloads", "label": "Show downloads", "keys": ["Mod+J"] },
+                { "id": "errorConsole", "label": "Error & crash console", "keys": ["Mod+Shift+L"] },
                 { "id": "shortcutsHelp", "label": "Keyboard shortcuts", "keys": ["Mod+/"] }
             ]
         }

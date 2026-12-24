@@ -123,7 +123,7 @@ try {
             adblockBypassed = Boolean(payload && payload.disabled);
             if (!adblockBypassed && payload && Array.isArray(payload.scripts) && payload.scripts.length > 0) {
                 const combined = payload.scripts
-                    .map((s) => `try {\n${s}\n} catch (_) {}`)
+                    .map((s, idx) => `try {\n${s}\n} catch (err) { console.warn('[AdblockPreload] scriptlet#${idx}:', err && err.message ? err.message : err); }`)
                     .join('\n;\n');
 
                 if (webFrame && typeof webFrame.executeJavaScript === 'function') {
@@ -132,7 +132,9 @@ try {
             }
         }
     }
-} catch (_) {}
+} catch (err) {
+    console.warn('[AdblockPreload] Init error:', err && err.message ? err.message : err);
+}
 
 // Keep Ghostery's DOMMonitor active for dynamic CSS / element hiding on non-bypassed sites
 const currentHrefLower = String(location.href || '').toLowerCase();

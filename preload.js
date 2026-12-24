@@ -96,6 +96,14 @@ const windowApi = {
     setTitleBarTheme: (theme) => ipcRenderer.invoke('window:set-title-bar-theme', theme)
 };
 
+const diagnosticsApi = {
+    diagnosticsGetLogs: () => ipcRenderer.invoke('diagnostics:get-logs'),
+    diagnosticsClearLogs: () => ipcRenderer.invoke('diagnostics:clear-logs'),
+    diagnosticsReport: (payload) => ipcRenderer.invoke('diagnostics:report', payload),
+    diagnosticsOpenCrashLog: () => ipcRenderer.invoke('diagnostics:open-crash-log'),
+    onDiagnosticsLogEntry: (cb) => onIpc('diagnostics:log-entry', cb)
+};
+
 const extensionsApi = {
     extensionGetInstalled: () => ipcRenderer.invoke('extension:get-installed'),
     extensionGetCurated: () => ipcRenderer.invoke('extension:get-curated'),
@@ -143,7 +151,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         browser: browserApi,
         extensions: extensionsApi,
         p2p: p2pApi,
-        window: windowApi
+        window: windowApi,
+        diagnostics: diagnosticsApi
     },
     // Full backward-compatible flat surface
     ...mediaApi,
@@ -152,5 +161,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ...browserApi,
     ...extensionsApi,
     ...p2pApi,
-    ...windowApi
+    ...windowApi,
+    ...diagnosticsApi
 });

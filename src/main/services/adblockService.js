@@ -13,6 +13,8 @@ const {
     BOT_PROTECTION_PATH_FRAGMENTS,
     TRUSTED_PORTAL_DOMAINS
 } = require('../config/adblockBypass');
+const { UBO_YOUTUBE_QUICKFIX_2026 } = require('./adblock/youtubeQuickfix');
+const { addLog } = require('./diagnostics/errorLogStore');
 
 let ElectronBlocker = null;
 let fullLists = [];
@@ -86,201 +88,6 @@ function clearAllInsertedCss() {
 }
 
 enabled = loadPersistedEnabledState();
-
-/**
- * Exact port of uBlock Origin's Oct 2026 `quick-fixes.txt` lines 31-37
- * (`trusted-edit-inbound-object` on `JSON.stringify` + `serverContract` GVS
- * backoff recovery).
- *
- * Why this is needed alongside `assets/adblock-engine.bin`:
- * Ghostery's compiled asset snapshot has the 2024 `trusted-json-edit-xhr-request`
- * rules (Scripts 9-12) which only hook XMLHttpRequest. YouTube now sends
- * `/youtubei/v1/player` via `fetch()` (`JSON.stringify`), so without the
- * `JSON.stringify` rules from uBlock's current `quick-fixes.txt`, YouTube's
- * GVS backoff stalls playback at `0:00 / 0:00` with "Experiencing interruptions?".
- */
-const UBO_YOUTUBE_QUICKFIX_2026 = `
-(function () {
-    if (window.__uboYtQuickFix2026) return;
-    window.__uboYtQuickFix2026 = true;
-
-    // uBlock Origin quick-fixes.txt lines 32-37: trusted-edit-inbound-object on JSON.stringify
-    const origStringify = JSON.stringify;
-    JSON.stringify = new Proxy(origStringify, {
-        apply(target, thisArg, args) {
-            try {
-                const obj = args && args[0];
-                if (obj && typeof obj === 'object' && obj.attestationRequest && obj.context && obj.context.client) {
-                    const ua = String(obj.context.client.userAgent || '');
-                    if (ua.includes('channel') && obj.context.client.clientName === 'WEB') {
-                        obj.context.client.clientScreen = 'CHANNEL';
-                    }
-                    if (ua.includes('lactmilli')) {
-                        obj.params = '8AUB';
-                    }
-                    if (ua.includes('yahi')) {
-                        obj.params = 'YAHI';
-                    }
-                    if (ua.includes('instream') && obj.playbackContext && obj.playbackContext.contentPlaybackContext) {
-                        obj.playbackContext.contentPlaybackContext.adPlaybackContext = { adType: 'AD_TYPE_INSTREAM' };
-                    }
-                    if (/channel|lactmilli|instream/.test(ua) && obj.playbackContext && obj.playbackContext.contentPlaybackContext) {
-                        obj.playbackContext.contentPlaybackContext.lactMilliseconds = String(Date.now());
-                    }
-                    if (/adunit|channel|lactmilli|instream|inline|yahi|eafg/.test(ua) && obj.playbackContext && obj.playbackContext.contentPlaybackContext) {
-                        const ref = String(obj.playbackContext.contentPlaybackContext.referer || '');
-                        obj.playbackContext.contentPlaybackContext.referer = ref.replace(/(?:#reloadxhr)?$/, '#reloadxhr');
-                    }
-                }
-            } catch (_) {}
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-
-    // uBlock Origin quick-fixes.txt line 31: GVS backoff ("Experiencing interruptions?") recovery
-    if (location.href.startsWith('https://www.youtube.com/tv#/')) return;
-
-    const tokens = ['channel', 'lactmilli', 'inline', 'yahi'];
-    let reloadTriggered = false;
-    let remainingTokens = tokens;
-    let baseUa = null;
-
-    const getBaseUa = () => {
-        if (!baseUa) {
-            const cur = window.ytcfg?.data_?.INNERTUBE_CONTEXT?.client?.userAgent;
-            if (cur && typeof cur === 'string') baseUa = cur;
-        }
-        return baseUa;
-    };
-
-    const applyUaToken = (token) => {
-        const orig = getBaseUa();
-        if (!orig || !window.ytcfg?.data_?.INNERTUBE_CONTEXT?.client) return;
-        if (token) {
-            const m = orig.match?.(/Mozilla\\/5\\.0 \\([^)]+/)?.[0];
-            window.ytcfg.data_.INNERTUBE_CONTEXT.client.userAgent = m ? orig.replace?.(m, m + '; ' + token) : orig;
-        } else {
-            window.ytcfg.data_.INNERTUBE_CONTEXT.client.userAgent = orig;
-        }
-    };
-
-    const getPlayerState = () => {
-        const player = document.getElementById('movie_player');
-        return {
-            player,
-            response: player?.getPlayerResponse?.(),
-            stats: player?.getStatsForNerds?.(),
-            progress: player?.getProgressState?.(),
-            buffer: player?.getPlayerStateObject?.()?.isBuffering
-        };
-    };
-
-    const isStalledByGvs = (buffer, stats, list) =>
-        buffer && stats?.buffer_health_seconds === '0.00 s' && stats?.resolution === '0x0' && list.length > 0;
-
-    const markStalled = () => {
-        const { player, response, stats, buffer } = getPlayerState();
-        if (player && isStalledByGvs(buffer, stats, remainingTokens)) {
-            if (response?.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.includes?.('reloadxhr')) {
-                remainingTokens = remainingTokens.slice(1);
-            }
-            reloadTriggered = true;
-            queueMicrotask(() => {
-                try { checkAndRecover(); } catch (_) {}
-            });
-        }
-    };
-
-    const checkAndRecover = () => {
-        if (
-            window.ytInitialData?.topbar?.desktopTopbarRenderer?.logo?.topbarLogoRenderer?.iconImage?.iconType === 'YOUTUBE_PREMIUM_LOGO' ||
-            document.getElementById('masthead')?.attributes?.['logo-type']?.value === 'YOUTUBE_PREMIUM_LOGO'
-        ) {
-            return;
-        }
-        const { player, response, stats, progress, buffer } = getPlayerState();
-        if (player && (window.location.href.includes('/watch?') || window.location.href.includes('/embed/'))) {
-            if ((progress && progress.duration > 0 && (progress.loaded < progress.duration || progress.duration - progress.current > 1)) || response?.videoDetails?.isLive) {
-                if (stats && !stats?.debug_info?.startsWith?.('SSAP, AD')) {
-                    const params = new URLSearchParams(window.location.search);
-                    const videoId = response?.videoDetails?.videoId;
-                    const startSeconds = response?.playerConfig?.playbackStartConfig?.startSeconds || parseInt(params.get('t'), 10) || 0;
-                    const errorScreen = response?.playabilityStatus?.errorScreen;
-                    const errorText = origStringify(
-                        errorScreen?.playerErrorMessageRenderer?.subreason?.runs ||
-                        errorScreen?.playerInterstitialRenderer?.content?.interstitialViewModel?.description?.commandRuns
-                    );
-                    if (
-                        response?.playabilityStatus?.status === 'UNPLAYABLE' &&
-                        !errorScreen?.playerErrorMessageRenderer?.playerCaptchaViewModel &&
-                        errorText?.includes?.('WEB_PAGE_TYPE_UNKNOWN') &&
-                        errorText?.includes?.('https://support.google.com/youtube/answer/3037019')
-                    ) {
-                        remainingTokens = remainingTokens.slice(1);
-                        if (remainingTokens.length > 0) applyUaToken(remainingTokens[0]);
-                        else applyUaToken('');
-                        reloadTriggered = false;
-                        player.loadVideoById(videoId, startSeconds);
-                    } else if (remainingTokens.length === 0) {
-                        reloadTriggered = false;
-                        applyUaToken('');
-                    } else if (isStalledByGvs(buffer, stats, remainingTokens) && reloadTriggered) {
-                        applyUaToken(remainingTokens[0]);
-                        reloadTriggered = false;
-                        player.loadVideoById(videoId, startSeconds);
-                    }
-                    return;
-                }
-                if (stats && progress.duration > 0) {
-                    player.seekTo?.(progress.duration);
-                }
-            }
-        } else {
-            remainingTokens = tokens;
-        }
-    };
-
-    document.addEventListener('DOMContentLoaded', () => {
-        checkAndRecover();
-        new MutationObserver(() => checkAndRecover()).observe(document, { childList: true, subtree: true });
-    });
-
-    window.Map.prototype.has = new Proxy(window.Map.prototype.has, {
-        apply(target, thisArg, args) {
-            if (args?.[0] === 'onSnackbarMessage' && !reloadTriggered) {
-                markStalled();
-            }
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-
-    window.Array.prototype.push = new Proxy(window.Array.prototype.push, {
-        apply(target, thisArg, args) {
-            const item = args?.[0];
-            if (
-                item &&
-                typeof item === 'object' &&
-                item.constructor?.name === 'Uint8Array' &&
-                item.buffer?.byteLength === item.length &&
-                (item.length === 105 || item.length === 104)
-            ) {
-                markStalled();
-            }
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-
-    window.Promise.prototype.then = new Proxy(window.Promise.prototype.then, {
-        apply(target, thisArg, args) {
-            const fn = args?.[0];
-            if (typeof fn === 'function' && fn.toString().includes('onAbnormalityDetected')) {
-                args[0] = function () {};
-            }
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-})();
-`;
 
 function getCachePath() {
     try {
@@ -422,6 +229,14 @@ function registerSyncCosmeticsListener() {
 
                 event.returnValue = { scripts, styles };
             } catch (e) {
+                addLog({
+                    level: 'error',
+                    source: 'adblock',
+                    category: 'cosmetics.sync',
+                    message: `Sync cosmetics error: ${e.message}`,
+                    detail: e.stack || '',
+                    url
+                });
                 event.returnValue = { scripts: [], styles: '' };
             }
         });
@@ -441,18 +256,41 @@ function attachNetworkHandlersToSession(sess) {
             callback({});
             return;
         }
-        blocker.onBeforeRequest(details, (response) => {
-            if (response && response.redirectURL) {
-                callback({ cancel: true });
-                return;
-            }
-            callback(response);
-        });
+        try {
+            blocker.onBeforeRequest(details, (response) => {
+                if (response && response.redirectURL) {
+                    callback({ cancel: true });
+                    return;
+                }
+                callback(response);
+            });
+        } catch (err) {
+            addLog({
+                level: 'error',
+                source: 'adblock',
+                category: 'webRequest.onBeforeRequest',
+                message: `Adblock request error: ${err.message}`,
+                detail: err.stack || '',
+                url: details.url || ''
+            });
+            callback({});
+        }
     });
 
     sess.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
-        if (typeof youtubeHeadersHook === 'function') {
-            youtubeHeadersHook(details);
+        try {
+            if (typeof youtubeHeadersHook === 'function') {
+                youtubeHeadersHook(details);
+            }
+        } catch (err) {
+            addLog({
+                level: 'error',
+                source: 'network',
+                category: 'headers.received',
+                message: `Header hook error: ${err.message}`,
+                detail: err.stack || '',
+                url: details.url || ''
+            });
         }
         callback({ responseHeaders: details.responseHeaders });
     });

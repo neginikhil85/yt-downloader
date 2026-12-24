@@ -79,6 +79,7 @@ export function queryBrowserDom() {
             extBtnPip: byId('ext-btn-pip'),
             extBtnDevtools: byId('ext-btn-devtools'),
             extBtnHardReload: byId('ext-btn-hard-reload'),
+            extBtnErrorConsole: byId('ext-btn-error-console'),
             extBtnShortcuts: byId('ext-btn-shortcuts')
         },
 

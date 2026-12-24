@@ -61,11 +61,57 @@ export function bindWebviewEvents(tabData, callbacks) {
         }
     });
 
+    const reportGuestEvent = (payload) => {
+        window.electronAPI?.diagnosticsReport?.({
+            source: 'webview',
+            url: payload.url || tabData.url || '',
+            ...payload
+        })?.catch?.(() => {});
+    };
+
     listeners.listen(wv, 'did-fail-load', (e) => {
         if (e && e.errorCode === -3) return;
         tabData.loading = false;
         tabBarView.setLoading(tabData, false);
         if (isActiveTab(tabData.id)) onLoadingChanged(false);
+        reportGuestEvent({
+            level: 'error',
+            category: 'webview.did-fail-load',
+            message: `Page load failed (${e?.errorCode ?? '?'}: ${e?.errorDescription || 'Unknown error'})`,
+            detail: JSON.stringify({
+                errorCode: e?.errorCode,
+                errorDescription: e?.errorDescription,
+                validatedURL: e?.validatedURL,
+                isMainFrame: e?.isMainFrame
+            }, null, 2),
+            url: e?.validatedURL || tabData.url || ''
+        });
+    });
+
+    listeners.listen(wv, 'render-process-gone', (e) => {
+        const details = e?.details || {};
+        reportGuestEvent({
+            level: 'crash',
+            category: 'webview.render-process-gone',
+            message: `Browser tab process gone: ${details.reason || 'unknown'} (exit ${details.exitCode ?? '?'})`,
+            detail: JSON.stringify(details, null, 2)
+        });
+    });
+
+    listeners.listen(wv, 'crashed', () => {
+        reportGuestEvent({
+            level: 'crash',
+            category: 'webview.crashed',
+            message: 'Browser tab renderer crashed'
+        });
+    });
+
+    listeners.listen(wv, 'unresponsive', () => {
+        reportGuestEvent({
+            level: 'warn',
+            category: 'webview.unresponsive',
+            message: 'Browser tab became unresponsive'
+        });
     });
 
     listeners.listen(wv, 'dom-ready', () => {
@@ -122,6 +168,16 @@ export function bindWebviewEvents(tabData, callbacks) {
         if (msg.startsWith('[YT_BROWSER_INSTALL_EXTENSION]:')) {
             const extId = msg.replace('[YT_BROWSER_INSTALL_EXTENSION]:', '').trim();
             await handleWebstoreInstallSignal(wv, extId);
+            return;
+        }
+        if (e.level === 3 || (e.level === 2 && /adblock|preload|youtube|scriptlet|cors|csp|typeerror|referenceerror|media|chunk|blocked/i.test(msg))) {
+            reportGuestEvent({
+                level: e.level === 3 ? 'error' : 'warn',
+                category: 'webview.console',
+                message: msg,
+                detail: e.sourceId ? `${e.sourceId}:${e.line}` : '',
+                url: e.sourceId || tabData.url || ''
+            });
         }
     });
 

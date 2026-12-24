@@ -6,6 +6,7 @@
 
 import { DARK_READER_CSS } from '../../data/pageStyles.js';
 import { USER_AGENTS } from '../../data/userAgents.js';
+import { appEvents } from '../../core/eventBus.js';
 
 export class QuickToolsController {
     constructor({
@@ -20,6 +21,7 @@ export class QuickToolsController {
         extBtnPip,
         extBtnDevtools,
         extBtnHardReload,
+        extBtnErrorConsole,
         getActiveTab,
         getAllTabs,
         onBeforeOpen,
@@ -36,6 +38,7 @@ export class QuickToolsController {
         this.extBtnPip = extBtnPip;
         this.extBtnDevtools = extBtnDevtools;
         this.extBtnHardReload = extBtnHardReload;
+        this.extBtnErrorConsole = extBtnErrorConsole;
 
         this.getActiveTab = getActiveTab || (() => null);
         this.getAllTabs = getAllTabs || (() => []);
@@ -124,6 +127,10 @@ export class QuickToolsController {
         this.extBtnPip?.addEventListener('click', () => this.triggerVideoPip());
         this.extBtnDevtools?.addEventListener('click', () => this.openDevTools());
         this.extBtnHardReload?.addEventListener('click', () => this.clearCache());
+        this.extBtnErrorConsole?.addEventListener('click', () => {
+            this.close();
+            appEvents.emit('diagnostics:open-console');
+        });
     }
 
     async syncAdblockToggle() {

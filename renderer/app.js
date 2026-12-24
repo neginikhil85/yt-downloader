@@ -14,13 +14,30 @@ import { initBrowserManager } from './modules/browser/index.js';
 import { initP2PShareManager } from './modules/p2pShareManager.js';
 import { initAppTheme } from './modules/theme/appThemeEngine.js';
 import { initTitleBarSync } from './modules/theme/titleBarSync.js';
+import { initErrorConsole } from './modules/diagnostics/errorConsolePanel.js';
 
 window.addEventListener('error', (e) => {
     console.error('[Window Error]:', e.message, e.filename, e.lineno);
+    window.electronAPI?.diagnosticsReport?.({
+        level: 'error',
+        source: 'renderer',
+        category: 'window.error',
+        message: e.message || 'Uncaught window error',
+        detail: e.error?.stack || `${e.filename || ''}:${e.lineno || 0}:${e.colno || 0}`,
+        url: e.filename || ''
+    })?.catch?.(() => {});
 });
 
 window.addEventListener('unhandledrejection', (e) => {
     console.error('[Unhandled Rejection]:', e.reason);
+    const reason = e.reason;
+    window.electronAPI?.diagnosticsReport?.({
+        level: 'error',
+        source: 'renderer',
+        category: 'unhandledrejection',
+        message: reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason),
+        detail: reason instanceof Error ? (reason.stack || '') : ''
+    })?.catch?.(() => {});
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -35,6 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 2. Initialize Domain Controllers (EventBus subscribers before view activation)
     const initializers = [
+        initErrorConsole,
         initVideoPlayer,
         initDownloadManager,
         initLibraryManager,

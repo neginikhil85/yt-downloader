@@ -1,6 +1,7 @@
 const { BrowserWindow } = require('electron');
 const path = require('path');
 const { attachWindowCrashHandler } = require('./services/crashReporter');
+const { addLog } = require('./services/diagnostics/errorLogStore');
 const { attachGuestWebviewPreferences } = require('./window/webContentsGuard');
 const { attachWindowFireCloseGuard } = require('./sessions/fireShutdownCoordinator');
 
@@ -44,10 +45,20 @@ function createMainWindow() {
 
     mainWindow.loadFile(path.join(__dirname, '..', '..', 'renderer', 'index.html'));
 
-    // Forward renderer console logs and errors directly to terminal stdout
+    // Forward renderer console logs to stdout and warnings/errors to in-app Error Console
     mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
         const lvl = level === 3 ? 'ERROR' : (level === 2 ? 'WARN' : 'INFO');
         console.log(`[Renderer ${lvl} L${line}]: ${message}`);
+        if (level >= 2 && !message.startsWith('[Window Error]:') && !message.startsWith('[Unhandled Rejection]:')) {
+            addLog({
+                level: level === 3 ? 'error' : 'warn',
+                source: 'renderer',
+                category: 'console',
+                message,
+                detail: sourceId ? `${sourceId}:${line}` : `line ${line}`,
+                url: sourceId || ''
+            });
+        }
     });
 
     mainWindow.on('closed', () => {

@@ -1,5 +1,6 @@
 import { resolveShortcut } from '../shortcuts.js';
 import { toggleSidebar } from '../../navigation.js';
+import { appEvents } from '../../../core/eventBus.js';
 
 export function bindBrowserShortcuts({
     browserPanel,
@@ -87,6 +88,7 @@ export function bindBrowserShortcuts({
             case 'devtools': if (wv) quickTools.openDevTools(); break;
             case 'fullscreen': actions.toggleBrowserFullscreen(); break;
             case 'downloads': downloadsPanel?.toggle(); break;
+            case 'errorConsole': appEvents.emit('diagnostics:open-console'); break;
             case 'shortcutsHelp': shortcutsHelp.toggle(); break;
             default: return false;
         }
